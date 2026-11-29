@@ -1,5 +1,5 @@
 /* CrowRules Universal Notifications V5 — Intelligence */
-(()=>{"use strict";
+(()=>{"use strict";if(window.__CrowRulesNotificationsV5Loaded)return;window.__CrowRulesNotificationsV5Loaded=true;
 const wait=()=>window.CrowRulesAuth?.ready?init():setTimeout(wait,50);
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const css=()=>{if(document.getElementById("crn-css"))return;const s=document.createElement("style");s.id="crn-css";s.textContent=String.raw`
