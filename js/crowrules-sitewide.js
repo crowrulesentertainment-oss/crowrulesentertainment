@@ -98,7 +98,7 @@ function css(){
  const s=document.createElement('style');
  s.id='cr-sitewide-css';
  s.textContent=`
-.cr-sitewide{position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(3,4,10,.97);backdrop-filter:blur(18px);border-bottom:1px solid rgba(120,239,255,.18);font:700 11px Arial,sans-serif}
+.cr-sitewide{position:fixed;bottom:0;left:0;right:0;z-index:99999;background:rgba(3,4,10,.97);backdrop-filter:blur(18px);border-top:1px solid rgba(120,239,255,.28);padding-bottom:env(safe-area-inset-bottom,0px);font:700 11px Arial,sans-serif}
 .cr-sw-in{max-width:1500px;margin:auto;min-height:52px;display:flex;align-items:center;gap:7px;padding:6px 14px}
 .cr-sw-brand{font:900 14px Arial;color:#fff;text-decoration:none;white-space:nowrap;margin-right:3px}.cr-sw-brand b{color:#78efff}
 .cr-sw-nav{display:flex;align-items:center;gap:4px;overflow:visible;flex:1;min-width:0}
@@ -118,18 +118,18 @@ function css(){
 .cr-sw-account:hover,.cr-sw-account:focus-visible{background:#78efff0d;outline:none}
 .cr-sw-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6affaa;box-shadow:0 0 8px #6affaa;margin-right:6px}
 .cr-sw-dot.offline{background:#ffb86b;box-shadow:0 0 8px #ffb86b}
-.cr-sw-account-menu{position:fixed;right:14px;top:60px;z-index:100003;min-width:230px;padding:7px;background:#070b16;border:1px solid #78efff33;border-radius:12px;display:none;gap:3px;box-shadow:0 20px 60px #000b}
+.cr-sw-account-menu{position:fixed;right:14px;bottom:76px;z-index:100003;min-width:230px;padding:7px;background:#070b16;border:1px solid #78efff33;border-radius:12px;display:none;gap:3px;box-shadow:0 20px 60px #000b}
 .cr-sw-account-menu.open{display:grid}
 .cr-sw-account-menu a,.cr-sw-account-menu button{padding:10px 9px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;text-decoration:none;cursor:pointer;font:700 10px Arial}
 .cr-sw-account-menu a:hover,.cr-sw-account-menu button:hover{background:#78efff0d}
 .cr-sw-account-menu .membership-link{color:#78efff}.cr-sw-divider{height:1px;background:#ffffff12;margin:3px 4px}
 .cr-sw-status{padding:8px 9px 5px;color:#8fa2b8;font:700 9px Arial;line-height:1.4}
-body{scroll-padding-top:70px}.cr-sitewide.cr-sw-hidden{display:none}.cr-sw-reopen{position:fixed;top:10px;right:10px;z-index:100001;display:none;padding:10px 14px;border:1px solid #78efff66;border-radius:9px;background:rgba(3,4,10,.97);color:#78efff;font:900 10px Arial;letter-spacing:.07em;cursor:pointer;box-shadow:0 10px 30px #0008}.cr-sw-reopen:hover,.cr-sw-reopen:focus-visible{background:#78efff12;color:#fff;outline:none}.cr-sw-nav-closed{scroll-padding-top:20px}
-.cr-universal-notice{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:min(1100px,calc(100vw - 28px));z-index:100004;display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid rgba(120,239,255,.35);border-left:4px solid #78efff;border-radius:12px;background:rgba(5,10,22,.98);color:#f5f8ff;box-shadow:0 18px 50px #0009;font:600 13px/1.5 Arial,sans-serif}
+body{scroll-padding-bottom:90px}.cr-sitewide.cr-sw-hidden{display:none}.cr-sw-reopen{position:fixed;bottom:12px;right:10px;z-index:100001;display:none;padding:10px 14px;border:1px solid #78efff66;border-radius:9px;background:rgba(3,4,10,.97);color:#78efff;font:900 10px Arial;letter-spacing:.07em;cursor:pointer;box-shadow:0 10px 30px #0008}.cr-sw-reopen:hover,.cr-sw-reopen:focus-visible{background:#78efff12;color:#fff;outline:none}.cr-sw-nav-closed{scroll-padding-bottom:20px}
+.cr-universal-notice{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);width:min(1100px,calc(100vw - 28px));z-index:100004;display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid rgba(120,239,255,.35);border-left:4px solid #78efff;border-radius:12px;background:rgba(5,10,22,.98);color:#f5f8ff;box-shadow:0 18px 50px #0009;font:600 13px/1.5 Arial,sans-serif}
 .cr-universal-notice[data-severity="warning"]{border-left-color:#ffbf69;border-color:#ffbf6944}.cr-universal-notice[data-severity="important"]{border-left-color:#ff647c;border-color:#ff647c55}
 .cr-universal-notice-copy{min-width:0;flex:1}.cr-universal-notice-title{display:block;margin:0 0 3px;color:#78efff;font-weight:900;letter-spacing:.04em}.cr-universal-notice[data-severity="warning"] .cr-universal-notice-title{color:#ffbf69}.cr-universal-notice[data-severity="important"] .cr-universal-notice-title{color:#ff8496}
 .cr-universal-notice-message{margin:0;color:#e5eaf5}.cr-universal-notice-action{flex:none;padding:8px 12px;border:1px solid #78efff66;border-radius:8px;color:#78efff;text-decoration:none;font-weight:800;white-space:nowrap}.cr-universal-notice-dismiss{flex:none;border:0;background:transparent;color:#b8c3d8;font-size:20px;cursor:pointer;padding:4px 7px}
-@media(max-width:600px){.cr-universal-notice{top:58px;align-items:flex-start;gap:8px;padding:11px}.cr-universal-notice-action{font-size:11px;padding:7px 8px}.cr-universal-notice-message{font-size:12px}}
+@media(max-width:600px){.cr-universal-notice{bottom:100px;align-items:flex-start;gap:8px;padding:11px}.cr-universal-notice-action{font-size:11px;padding:7px 8px}.cr-universal-notice-message{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.cr-universal-notice{scroll-behavior:auto}}
 @media(max-width:850px){.cr-sw-in{flex-wrap:wrap}.cr-sw-nav{order:3;flex-basis:100%;overflow-x:auto;overflow-y:visible;padding-bottom:2px;scrollbar-width:none}.cr-sw-nav::-webkit-scrollbar{display:none}.cr-sw-account{margin-left:auto}.cr-sw-drop>button{font-size:9px;padding:7px 8px}.cr-sw-brand{font-size:13px}}
 @media(max-width:520px){.cr-sw-in{padding:6px 9px}.cr-sw-brand{font-size:12px}.cr-sw-account{font-size:9px;padding:7px 8px}.cr-sw-account-menu{right:9px;top:56px;width:calc(100vw - 18px)}}
@@ -161,9 +161,9 @@ function positionDrop(drop){
  if(!btn||!menu)return;
  const r=btn.getBoundingClientRect(),w=Math.min(320,window.innerWidth-20);
  let left=Math.max(10,Math.min(r.left,window.innerWidth-w-10));
- let top=r.bottom+7;
  const h=Math.min(menu.scrollHeight||180,window.innerHeight-20);
- if(top+h>window.innerHeight&&r.top>h)top=Math.max(10,r.top-h-7);
+ let top=r.top-h-7;
+ if(top<10)top=Math.min(window.innerHeight-h-10,r.bottom+7);
  menu.style.left=left+'px';menu.style.top=top+'px';
 }
 
