@@ -45,6 +45,7 @@ function renderMetrics(){
 }
 function renderRecent(){
  const list=$("#recentApplicants");
+ if(!list)return;
  list.innerHTML=applications.slice(0,6).map(a=>'<button class="compact-item" data-open-app="'+esc(a.id)+'"><span class="mini-avatar">'+esc(initials(a.name))+'</span><span class="item-main"><strong>'+esc(a.name)+'</strong><small>'+esc(a.role_title)+' · '+date(a.created_at,false)+'</small></span><span class="pill '+esc(a.status)+'">'+esc(STATUS_LABELS[a.status]||a.status)+'</span></button>').join("")||'<div class="empty">No applications received yet.</div>';
  list.querySelectorAll("[data-open-app]").forEach(b=>b.addEventListener("click",()=>{openApplication(b.dataset.openApp);showTab("applications")}));
 }
