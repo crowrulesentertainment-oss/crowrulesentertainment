@@ -178,7 +178,7 @@ function renderOrgChart(){
 }
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){$$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
+function showTab(name){$$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
@@ -292,6 +292,7 @@ function wireForms(){
  $$("[data-go]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.go)));
  $("#appSearch").addEventListener("input",renderApplications);$("#appStatusFilter").addEventListener("change",renderApplications);
  $("#refreshApplications").addEventListener("click",()=>loadAll().then(()=>notify("Recruitment data refreshed.")).catch(e=>notify(e.message,true)));
+ $("#refreshAllData").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;const label=b.textContent;b.textContent="Refreshing…";try{await loadAll();notify("All Control Room data refreshed.")}catch(err){notify(err.message,true)}finally{b.disabled=false;b.textContent=label}});
  $("#interviewForm").addEventListener("submit",async e=>{
   e.preventDefault();const f=e.currentTarget,v=formObject(f);setBusy(f,true);
   const {error}=await client().from("recruitment_interviews").insert({application_id:v.application_id,scheduled_at:new Date(v.scheduled_at).toISOString(),duration_minutes:Number(v.duration_minutes),meeting_type:v.meeting_type,location_or_link:v.location_or_link||null,notes:v.notes||null,created_by:currentUser.id});
