@@ -28,6 +28,7 @@
   var firstPath=(path.split("/").filter(Boolean)[0]||"").toLowerCase();
   var aliases={crowrulesentertainment:"company",podcasting:"podcasting",tacomanights:"tacoma-nights",backdecklive:"back-deck-live",crowrulestv:"crowrules-tv",memorials:"memorials",dreamscapes:"dreamscapes",tacoma:"tacoma-community-hub",studentpodcast:"student-podcast",productions:"productions"};
   if(aliases[firstPath])division=aliases[firstPath];
+  if(firstPath==="crowrulesentertainment"&&path.split("/").filter(Boolean)[1]==="tacoma-nights")division="tacoma-nights";
  }
  if(!division){
   if(host.indexOf("podcasting")>=0)division="podcasting";
