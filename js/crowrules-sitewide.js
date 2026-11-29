@@ -516,10 +516,8 @@ function initTacomaNightsAnalytics(db){
  const pageTitle=(document.title||'').slice(0,200);
  let referrerHost='';
  try{if(document.referrer)referrerHost=new URL(document.referrer).hostname.slice(0,200);}catch(_){}
- // Record one anonymous page view per actual document load, not on BFCache restoration.
- db.from('tacoma_nights_page_views').insert({
-  page_path:pagePath,page_title:pageTitle,session_hash:visitorId,referrer_host:referrerHost
- }).then(({error})=>{if(error)console.warn('[Tacoma Nights analytics] Page view was not recorded:',error.message);});
+ // Historical page views remain in tacoma_nights_page_views. New page views are
+ // recorded once by the shared company-analytics bridge to avoid double counting.
  let channel=null;
  const joinPresence=()=>{
   if(channel)return;
