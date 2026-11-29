@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V8
+/* CrowRules Sitewide Universal Shell V9
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,8 +6,8 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV8Booted)return;
-window.__CrowRulesSitewideV7Booted=true;
+if(window.__CrowRulesSitewideV9Booted)return;
+window.__CrowRulesSitewideV9Booted=true;
 
 const CONFIG={
   supabaseUrl:'https://cevylpnoexugwgygvtgu.supabase.co',
