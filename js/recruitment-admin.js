@@ -456,8 +456,8 @@ function renderPeople(){
  const count=t=>team.filter(m=>(m.member_type||"staff")===t).length;
  $("#peopleStaffCount").textContent=count("staff");$("#peopleVolunteerCount").textContent=count("volunteer");$("#peopleActiveCount").textContent=team.filter(m=>m.status==="active").length;$("#peoplePrivateCount").textContent=team.filter(m=>!m.is_public).length;
  $("#peopleDirectory").innerHTML=rows.map(m=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(m.full_name)+'</strong><span class="pill">'+esc((m.member_type||"staff").replace("_"," "))+'</span></div><small>'+esc(m.title)+' · '+esc(m.department||m.division||"Company-wide")+'</small><p>'+esc(m.bio||"No bio added.")+'</p><div class="team-record-meta"><span>Status: '+esc(m.status)+'</span><span>'+(m.is_public?"Public approved":"Private")+'</span></div><div class="inline-actions"><button class="btn btn-outline btn-small" data-person-edit="'+esc(m.id)+'">Edit record</button><button class="text-button" data-person-delete="'+esc(m.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No people match these filters.</div>';
- $( "[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
- $( "[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
+ $("[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
+ $("[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
 }
 async function loadSitewide(){
  const host=$("#sitewideList");if(!host)return;
