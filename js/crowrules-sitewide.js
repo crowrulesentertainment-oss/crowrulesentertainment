@@ -105,8 +105,8 @@ function css(){
 .cr-sw-drop{position:relative;flex:none}.cr-sw-drop>button{color:#cbd5e1;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;font:800 10px Arial;white-space:nowrap;cursor:pointer}
 .cr-sw-drop>button:hover,.cr-sw-drop.open>button{border-color:#78efff33;background:#78efff0d;color:#fff}
 .cr-sw-drop>button .chev{font-size:9px;color:#78efff;margin-left:3px}
-.cr-sw-menu{position:fixed;z-index:100002;min-width:210px;max-width:calc(100vw - 20px);padding:7px;background:rgba(7,11,22,.99);border:1px solid #78efff55;border-radius:12px;display:none;gap:3px;box-shadow:0 20px 60px #000b;max-height:calc(100vh - 80px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.cr-sw-drop.open>.cr-sw-menu{display:grid}
+.cr-sw-menu{position:fixed;z-index:100002;min-width:210px;max-width:calc(100vw - 20px);padding:7px;background:rgba(7,11,22,.99);border:1px solid #78efff55;border-radius:12px;display:grid;gap:3px;box-shadow:0 20px 60px #000b;max-height:calc(100vh - 80px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(18px);transform-origin:bottom center;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.75,.25,1),visibility .28s}
+.cr-sw-drop.open>.cr-sw-menu{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
 .cr-sw-menu .cr-sw-heading{padding:6px 9px 4px;color:#78efff;font-size:8px;letter-spacing:.15em}
 .cr-sw-menu a,.cr-sw-menu button{display:block;width:100%;padding:10px 9px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;text-decoration:none;cursor:pointer;font:700 10px Arial}
 .cr-sw-menu a:hover,.cr-sw-menu button:hover,.cr-sw-menu a:focus-visible,.cr-sw-menu button:focus-visible{background:#78efff0d;outline:none}
