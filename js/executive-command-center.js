@@ -13,7 +13,7 @@ function optOut(){try{return localStorage.getItem("cr_analytics_opt_out")==="1"}
 function setStatus(id,text){const el=$(id);if(el)el.textContent=text}
 function uniqueSessions(rows){return new Set(rows.map(x=>x.session_id).filter(Boolean)).size}
 function uniqueVisitors(rows){return new Set(rows.map(x=>x.metadata?.visitor_id).filter(Boolean)).size}
-function isInternalPage(path){return String(path||"").toLowerCase().split("/").some(part=>["admin","admin.html","recruitment-admin","recruitment-admin.html","control-room"].includes(part))}
+function isInternalPage(path){return String(path||"").toLowerCase().split("/").some(part=>["admin","admin.html","recruitment-admin","recruitment-admin.html","control-room","control-room.html","remote-host-admin.html","remote-host-operations.html","production-center.html","producer.html","episode-planner.html","crew-chat.html","upload.html","insights.html"].includes(part))}
 function dedupeViews(rows){
  const seen=new Map(),out=[];
  rows.filter(x=>/^(page_view|pageview)$/i.test(x.event_name||"")).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).forEach(x=>{
@@ -35,7 +35,21 @@ async function loadAnalytics(){
   rows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
  }
  if(error)throw error;
- const raw=rows,views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
+ const legacyRows=[];let legacyError=null;
+ for(let start=0;start<50000;start+=1000){
+  let query=db().from("tacoma_nights_page_views").select("page_path,session_hash,created_at").order("created_at",{ascending:true}).range(start,start+999);
+  if(since)query=query.gte("created_at",since);
+  const result=await query;
+  if(result.error){legacyError=result.error;break}
+  legacyRows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
+ }
+ if(legacyError)throw new Error("Legacy Tacoma Nights history could not be loaded: "+legacyError.message);
+ const visitorSessions=new Map(),legacy=legacyRows.slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(x=>{
+  const visitor=String(x.session_hash||"").trim(),time=new Date(x.created_at).getTime();let state=visitorSessions.get(visitor);
+  if(!state||time-state.last>30*60*1000){state={last:time,index:(state?.index||0)+1};visitorSessions.set(visitor,state)}else state.last=time;
+  return {id:"legacy-"+visitor+"-"+time,session_id:visitor?("legacy-"+visitor+"-"+state.index):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:visitor,source:"legacy-tacoma-nights-page-views"}};
+ });
+ const raw=rows.concat(legacy),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
  events=raw;
  const sessions=uniqueSessions(views),visitors=uniqueVisitors(views),paths=new Set(views.map(x=>[x.property||"unknown",pathLabel(x.page_url)].join("|")));
  const bySession=new Map();views.forEach(x=>{if(!x.session_id)return;bySession.set(x.session_id,(bySession.get(x.session_id)||0)+1)});
