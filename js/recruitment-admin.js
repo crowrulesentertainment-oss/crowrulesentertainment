@@ -178,7 +178,7 @@ function renderOrgChart(){
 }
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
+function showTab(name){$$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
