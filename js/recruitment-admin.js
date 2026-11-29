@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},companyCalendarEvents=[],calendarSourceEvents=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarDivisionFilter="",editingCalendarId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -325,6 +325,7 @@ async function loadDashboard(){
  setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
  renderDashboard();
+ await loadCalendar();
  loadDeploymentHealth().catch(()=>setHealth("#healthDeployDot","#healthDeployText",false,"Deployment status unavailable"));
 }
 async function loadDeploymentHealth(){
@@ -334,6 +335,46 @@ async function loadDeploymentHealth(){
  const ok=status==="built";
  setHealth("#healthDeployDot","#healthDeployText",ok,ok?"Published · "+(page.html_url||"GitHub Pages"):"Deployment: "+status);
 }
+const CALENDAR_DIVISIONS={"company":"Company-wide","podcasting":"Podcasting","tacoma-nights":"Tacoma Nights","back-deck-live":"Back Deck Live","productions":"CrowRules Productions"};
+const CALENDAR_TYPES={"recording":"Recording","deadline":"Deadline","premiere":"Premiere","livestream":"Livestream","meeting":"Meeting","milestone":"Milestone"};
+function localDateTime(value){if(!value)return "";const d=new Date(value);if(Number.isNaN(d.getTime()))return "";const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function calendarEvent(id,title,division,type,when,source,status,notes){if(!when)return null;const d=new Date(when);if(Number.isNaN(d.getTime()))return null;return {id,title:title||"Untitled event",division,type,starts_at:d.toISOString(),source,status:status||"scheduled",notes:notes||"",manual:false}}
+async function loadCalendar(){
+ const from=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1).toISOString();
+ const to=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+2,1).toISOString();
+ const queries=await Promise.all([
+  client().from("company_calendar_events").select("*").gte("starts_at",from).lt("starts_at",to).order("starts_at"),
+  client().from("podcast_episodes").select("id,title,scheduled_at,release_date,status,production_stage").or("scheduled_at.not.is.null,release_date.not.is.null").limit(1000),
+  client().from("tn_production_episodes").select("id,title,premiere_at,status").not("premiere_at","is",null).limit(500),
+  client().from("back_deck_production_episodes").select("id,title,status,target_recording_at,target_publish_at").limit(500),
+  client().from("back_deck_broadcast_schedule").select("id,title,status,starts_at,ends_at,notes").gte("starts_at",from).lt("starts_at",to).limit(500),
+  client().from("back_deck_production_tasks").select("id,title,status,due_at,description").not("due_at","is",null).gte("due_at",from).lt("due_at",to).limit(500)
+ ]);
+ const manual=queries[0].error?[]:queries[0].data||[];
+ const sources=[];
+ if(!queries[1].error)(queries[1].data||[]).forEach(x=>{const ev=calendarEvent("podcast-"+x.id,x.title,"podcasting","premiere",x.scheduled_at||x.release_date,"podcasting",x.status,x.production_stage);if(ev)sources.push(ev)});
+ if(!queries[2].error)(queries[2].data||[]).forEach(x=>{const ev=calendarEvent("tacoma-"+x.id,x.title,"tacoma-nights","premiere",x.premiere_at,"tacoma-nights",x.status);if(ev)sources.push(ev)});
+ if(!queries[3].error)(queries[3].data||[]).forEach(x=>{const rec=calendarEvent("bd-rec-"+x.id,(x.title||"Episode")+" · Recording","back-deck-live","recording",x.target_recording_at,"back-deck-live",x.status);const pub=calendarEvent("bd-pub-"+x.id,(x.title||"Episode")+" · Publish","back-deck-live","premiere",x.target_publish_at,"back-deck-live",x.status);if(rec)sources.push(rec);if(pub)sources.push(pub)});
+ if(!queries[4].error)(queries[4].data||[]).forEach(x=>{const ev=calendarEvent("bd-live-"+x.id,x.title,"back-deck-live","livestream",x.starts_at,"back-deck-live",x.status,x.notes);if(ev)ev.ends_at=x.ends_at;if(ev)sources.push(ev)});
+ if(!queries[5].error)(queries[5].data||[]).forEach(x=>{const ev=calendarEvent("bd-task-"+x.id,x.title,"back-deck-live","deadline",x.due_at,"back-deck-live",x.status,x.description);if(ev)sources.push(ev)});
+ companyCalendarEvents=manual.map(x=>({...x,manual:true}));calendarSourceEvents=sources;
+ renderCompanyCalendar();
+}
+function calendarFilteredEvents(){const all=companyCalendarEvents.concat(calendarSourceEvents);return all.filter(x=>!calendarDivisionFilter||x.division===calendarDivisionFilter).filter(x=>x.status!=="cancelled")}
+function renderCompanyCalendar(){
+ const grid=$("#companyCalendarGrid");if(!grid)return;
+ const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),today=new Date();today.setHours(0,0,0,0);
+ $("#calendarMonthLabel").textContent=calendarMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ const events=calendarFilteredEvents(),days=[];
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const items=events.filter(e=>localDateTime(e.starts_at).slice(0,10)===key);days.push('<div class="calendar-day '+(d.getMonth()!==m?"outside":"")+' '+(d.getTime()===today.getTime()?"today":"")+'"><span class="calendar-day-number">'+d.getDate()+'</span><div class="calendar-day-events">'+items.slice(0,3).map(e=>'<button type="button" class="calendar-event-chip type-'+esc(e.event_type)+'" data-calendar-focus="'+esc(e.id)+'" title="'+esc(e.title)+'">'+esc(e.title)+'</button>').join("")+(items.length>3?'<small>+'+(items.length-3)+' more</small>':"")+'</div></div>')}
+ grid.innerHTML=days.join("");
+ const monthEvents=events.filter(e=>{const d=new Date(e.starts_at);return d.getFullYear()===y&&d.getMonth()===m}).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ $("#companyCalendarAgenda").innerHTML=monthEvents.map(e=>'<div class="calendar-agenda-row"><div class="calendar-agenda-date"><strong>'+new Date(e.starts_at).toLocaleDateString(undefined,{day:"2-digit"})+'</strong><small>'+new Date(e.starts_at).toLocaleDateString(undefined,{month:"short"})+'</small></div><div class="calendar-agenda-main"><strong>'+esc(e.title)+'</strong><small>'+esc(CALENDAR_DIVISIONS[e.division]||e.division)+' · '+esc(CALENDAR_TYPES[e.event_type]||e.event_type)+' · '+date(e.starts_at)+'</small>'+(e.notes?'<small>'+esc(e.notes)+'</small>':"")+'</div>'+(e.manual?'<div class="calendar-agenda-actions"><button type="button" class="btn btn-quiet btn-small" data-calendar-edit="'+esc(e.id)+'">Edit</button><button type="button" class="btn btn-quiet btn-small" data-calendar-delete="'+esc(e.id)+'">Delete</button></div>':'<span class="pill">Linked</span>')+'</div>').join("")||'<div class="empty">No events scheduled for this month. Add a milestone or production date below.</div>';
+}
+function resetCalendarForm(){const f=$("#companyCalendarForm");if(!f)return;f.reset();editingCalendarId=null;$("#calendarFormTitle").textContent="Create calendar event";$("#calendarCancelEdit").classList.add("hidden");f.elements.event_type.value="milestone";$("#calendarFormStatus").textContent=""}
+function editCalendarEvent(id){const e=companyCalendarEvents.find(x=>x.id===id);if(!e)return;const f=$("#companyCalendarForm");editingCalendarId=id;f.elements.title.value=e.title;f.elements.division.value=e.division;f.elements.event_type.value=e.event_type;f.elements.starts_at.value=localDateTime(e.starts_at);f.elements.ends_at.value=localDateTime(e.ends_at);f.elements.location.value=e.location||"";f.elements.notes.value=e.notes||"";$("#calendarFormTitle").textContent="Edit calendar event";$("#calendarCancelEdit").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"center"})}
+async function saveCalendarEvent(e){e.preventDefault();const f=e.currentTarget,v=formObject(f),start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;if(end&&end<start){notify("The event end must be after its start.",true);return}const payload={title:v.title.trim(),division:v.division,event_type:v.event_type,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,location:v.location||null,notes:v.notes||null,updated_at:new Date().toISOString()};const result=editingCalendarId?await client().from("company_calendar_events").update(payload).eq("id",editingCalendarId):await client().from("company_calendar_events").insert({...payload,created_by:currentUser.id});if(result.error){notify("Could not save calendar event: "+result.error.message,true);return}resetCalendarForm();notify(editingCalendarId?"Calendar event updated.":"Calendar event added.");await loadCalendar()}
+async function deleteCalendarEvent(id){if(!confirm("Delete this company calendar event?"))return;const {error}=await client().from("company_calendar_events").delete().eq("id",id);if(error){notify("Could not delete event: "+error.message,true);return}notify("Calendar event deleted.");await loadCalendar()}
 function renderDashboard(){
  const cutoff=new Date(Date.now()-7*86400000).toISOString(),cutoffDay=cutoff.slice(0,10);
  const last7=dashboardAnalytics.filter(x=>x.day>=cutoffDay),recentEvents=dashboardEvents.filter(x=>x.created_at>=cutoff);
@@ -437,8 +478,19 @@ async function saveSitewide(e){
 }
 async function deleteSitewide(id){if(!confirm("Delete this sitewide content record? This cannot be undone."))return;const {error}=await client().from("crowrules_sitewide_content").delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Sitewide content record deleted.");await loadSitewide()}
 
+function wireCalendar(){
+ $("#companyCalendarForm").addEventListener("submit",saveCalendarEvent);
+ $("#calendarCancelEdit").addEventListener("click",resetCalendarForm);
+ $("#calendarPrev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);loadCalendar().catch(e=>notify("Calendar: "+e.message,true))});
+ $("#calendarNext").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);loadCalendar().catch(e=>notify("Calendar: "+e.message,true))});
+ $("#calendarToday").addEventListener("click",()=>{calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);loadCalendar().catch(e=>notify("Calendar: "+e.message,true))});
+ $("#calendarRefresh").addEventListener("click",()=>loadCalendar().then(()=>notify("Production calendar refreshed.")).catch(e=>notify("Calendar: "+e.message,true)));
+ $("#calendarDivisionFilter").addEventListener("change",e=>{calendarDivisionFilter=e.target.value;renderCompanyCalendar()});
+ $("#companyCalendarGrid").addEventListener("click",e=>{const b=e.target.closest("[data-calendar-focus]");if(b){const row=companyCalendarEvents.find(x=>x.id===b.dataset.calendarFocus);if(row)editCalendarEvent(row.id);else notify("This item is linked to a division schedule. Edit it in that division's production tools.")}});
+ $("#companyCalendarAgenda").addEventListener("click",e=>{const edit=e.target.closest("[data-calendar-edit]"),del=e.target.closest("[data-calendar-delete]");if(edit)editCalendarEvent(edit.dataset.calendarEdit);if(del)deleteCalendarEvent(del.dataset.calendarDelete)});
+}
 function wireForms(){
- $("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
+ wireCalendar();$("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
  $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
