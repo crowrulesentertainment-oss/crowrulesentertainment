@@ -1,0 +1,10 @@
+drop policy if exists podcast_episodes_company_admin_read on public.podcast_episodes;
+create policy podcast_episodes_company_admin_read on public.podcast_episodes for select to authenticated using (public.recruitment_admin_access_check());
+drop policy if exists tn_production_episodes_company_admin_read on public.tn_production_episodes;
+create policy tn_production_episodes_company_admin_read on public.tn_production_episodes for select to authenticated using (public.recruitment_admin_access_check());
+drop policy if exists back_deck_production_episodes_company_admin_read on public.back_deck_production_episodes;
+create policy back_deck_production_episodes_company_admin_read on public.back_deck_production_episodes for select to authenticated using (public.recruitment_admin_access_check());
+drop policy if exists back_deck_broadcast_schedule_company_admin_read on public.back_deck_broadcast_schedule;
+create policy back_deck_broadcast_schedule_company_admin_read on public.back_deck_broadcast_schedule for select to authenticated using (public.recruitment_admin_access_check());
+drop policy if exists back_deck_production_tasks_company_admin_read on public.back_deck_production_tasks;
+create policy back_deck_production_tasks_company_admin_read on public.back_deck_production_tasks for select to authenticated using (public.recruitment_admin_access_check());
