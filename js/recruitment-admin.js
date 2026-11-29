@@ -311,6 +311,7 @@ async function loadDashboard(){
  setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
  renderDashboard();
+ loadDeploymentHealth().catch(()=>setHealth("#healthDeployDot","#healthDeployText",false,"Deployment status unavailable"));
 }
 async function loadDeploymentHealth(){
  const response=await fetch("https://api.github.com/repos/crowrulesentertainment-oss/crowrulesentertainment/pages",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
