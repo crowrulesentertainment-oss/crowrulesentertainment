@@ -312,6 +312,13 @@ async function loadDashboard(){
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
  renderDashboard();
 }
+async function loadDeploymentHealth(){
+ const response=await fetch("https://api.github.com/repos/crowrulesentertainment-oss/crowrulesentertainment/pages",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
+ if(!response.ok)throw Error("GitHub Pages status request failed ("+response.status+")");
+ const page=await response.json(),status=String(page.status||"unknown").toLowerCase();
+ const ok=status==="built";
+ setHealth("#healthDeployDot","#healthDeployText",ok,ok?"Published · "+(page.html_url||"GitHub Pages"):"Deployment: "+status);
+}
 function renderDashboard(){
  const cutoff=new Date(Date.now()-7*86400000).toISOString(),cutoffDay=cutoff.slice(0,10);
  const last7=dashboardAnalytics.filter(x=>x.day>=cutoffDay),recentEvents=dashboardEvents.filter(x=>x.created_at>=cutoff);
