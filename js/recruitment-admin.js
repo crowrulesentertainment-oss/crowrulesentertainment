@@ -418,8 +418,8 @@ function renderDashboard(){
 function renderDashboardAnnouncements(){
  $("#announcementCount").textContent=dashboardAnnouncements.length+" records";
  $("#dashboardAnnouncements").innerHTML=dashboardAnnouncements.slice(0,8).map(a=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(a.title)+'</strong><span class="pill '+(a.is_active?"completed":"")+'">'+(a.is_active?"Active":"Draft")+'</span></div><small>'+esc(a.division||"company")+" · "+date(a.starts_at)+'</small><p>'+esc(a.body)+'</p><div class="inline-actions"><button class="btn btn-outline btn-small" data-ann-edit="'+esc(a.id)+'">Edit</button><button class="text-button" data-ann-delete="'+esc(a.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No company announcements yet.</div>';
- $("[data-ann-edit]").forEach(b=>b.addEventListener("click",()=>editAnnouncement(b.dataset.annEdit)));
- $("[data-ann-delete]").forEach(b=>b.addEventListener("click",()=>deleteAnnouncement(b.dataset.annDelete)));
+ $( "[data-ann-edit]").forEach(b=>b.addEventListener("click",()=>editAnnouncement(b.dataset.annEdit)));
+ $( "[data-ann-delete]").forEach(b=>b.addEventListener("click",()=>deleteAnnouncement(b.dataset.annDelete)));
 }
 function renderDashboardActivity(){
  const events=[];
@@ -452,16 +452,16 @@ function renderPeople(){
  const count=t=>team.filter(m=>(m.member_type||"staff")===t).length;
  $("#peopleStaffCount").textContent=count("staff");$("#peopleVolunteerCount").textContent=count("volunteer");$("#peopleActiveCount").textContent=team.filter(m=>m.status==="active").length;$("#peoplePrivateCount").textContent=team.filter(m=>!m.is_public).length;
  $("#peopleDirectory").innerHTML=rows.map(m=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(m.full_name)+'</strong><span class="pill">'+esc((m.member_type||"staff").replace("_"," "))+'</span></div><small>'+esc(m.title)+' · '+esc(m.department||m.division||"Company-wide")+'</small><p>'+esc(m.bio||"No bio added.")+'</p><div class="team-record-meta"><span>Status: '+esc(m.status)+'</span><span>'+(m.is_public?"Public approved":"Private")+'</span></div><div class="inline-actions"><button class="btn btn-outline btn-small" data-person-edit="'+esc(m.id)+'">Edit record</button><button class="text-button" data-person-delete="'+esc(m.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No people match these filters.</div>';
- $("[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
- $("[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
+ $( "[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
+ $( "[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
 }
 async function loadSitewide(){
  const host=$("#sitewideList");if(!host)return;
  const {data,error}=await client().from("crowrules_sitewide_content").select("*").order("page_key");
  if(error)throw error;sitewideRows=data||[];
  host.innerHTML=sitewideRows.map(x=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(x.page_title)+'</strong><span class="pill">'+(x.is_published?"Published":"Draft")+'</span></div><small>'+esc(x.page_key)+' · Updated '+date(x.updated_at,false)+'</small><p>'+esc(x.meta_description||"No meta description")+'</p><div class="inline-actions"><button class="btn btn-outline btn-small" data-sitewide-edit="'+esc(x.id)+'">Edit</button><button class="text-button" data-sitewide-delete="'+esc(x.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No sitewide content records yet. Create your first page record.</div>';
- $("[data-sitewide-edit]").forEach(b=>b.addEventListener("click",()=>editSitewide(b.dataset.sitewideEdit)));
- $("[data-sitewide-delete]").forEach(b=>b.addEventListener("click",()=>deleteSitewide(b.dataset.sitewideDelete)));
+ $( "[data-sitewide-edit]").forEach(b=>b.addEventListener("click",()=>editSitewide(b.dataset.sitewideEdit)));
+ $( "[data-sitewide-delete]").forEach(b=>b.addEventListener("click",()=>deleteSitewide(b.dataset.sitewideDelete)));
 }
 function editSitewide(id){
  const x=sitewideRows.find(v=>v.id===id);if(!x)return;editingSitewideId=id;const f=$("#sitewideForm");
