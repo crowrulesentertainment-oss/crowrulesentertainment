@@ -453,3 +453,10 @@ async function boot(){
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+/* Company analytics bridge: reports this page and SPA route changes to headquarters. */
+(function(){
+ if(window.__CRAnalyticsLoader__)return;window.__CRAnalyticsLoader__=true;
+ var s=document.createElement("script");
+ s.src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v3";
+ s.dataset.division="company";s.defer=true;document.head.appendChild(s);
+})();
