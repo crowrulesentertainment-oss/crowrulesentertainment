@@ -32,7 +32,7 @@ async function loadAll(){
  await loadVisionVideo();
  await loadVisionStudio();
 }
-function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true));loadDashboard().catch(e=>notify("Dashboard: "+e.message,true))}
+function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true));loadDashboard().catch(e=>notify("Dashboard: "+e.message,true));window.CrowRulesCommandCenter?.refreshAll?.()}
 function renderMetrics(){
  const values={
   metricTotal:applications.length,
@@ -191,7 +191,7 @@ function startPositionEdit(id){const x=positions.find(v=>v.id===id);if(!x)return
 function startAssignmentEdit(id){const x=assignments.find(v=>v.id===id);if(!x)return;editingAssignmentId=id;const f=$("#assignmentForm");for(const k of ["team_member_id","title","description","division","status","start_date","end_date"])if(f.elements[k])f.elements[k].value=x[k]??"";f.querySelector("[type=submit]").textContent="Save assignment changes";f.scrollIntoView({behavior:"smooth",block:"start"})}
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){$$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true))}
+function showTab(name){if(["analytics","live","divisions","roadmap","systems"].includes(name))window.CrowRulesCommandCenter?.activate(name);$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true))}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
@@ -206,13 +206,14 @@ async function handleLogin(e){
   if(accessError||isAdmin!==true)throw Error("This account is signed in but is not authorized for CrowRules recruitment administration.");
   $("#loginView").classList.add("hidden");$("#adminView").classList.remove("hidden");$("#logoutButton").classList.remove("hidden");
   $("#signedInLabel").textContent="Signed in as "+(currentUser.email||"verified administrator");
+  publishAdminContext();
   await loadAll();
  }catch(err){
   try{await client().auth.signOut()}catch(_){}
   status.textContent=err.message||"Sign-in failed. Check your credentials and administrator access.";
  }finally{button.disabled=false;button.textContent="Sign in securely ↗"}
 }
-async function handleLogout(){await client().auth.signOut();currentUser=null;applications=[];interviews=[];positions=[];team=[];assignments=[];selectedApplication=null;$("#adminView").classList.add("hidden");$("#loginView").classList.remove("hidden");$("#logoutButton").classList.add("hidden");$("#loginForm").reset();$("#loginStatus").textContent="You have signed out."}
+async function handleLogout(){await client().auth.signOut();window.CrowRulesAdminContext=null;window.dispatchEvent(new CustomEvent("crowrules-admin-logout"));currentUser=null;applications=[];interviews=[];positions=[];team=[];assignments=[];selectedApplication=null;$("#adminView").classList.add("hidden");$("#loginView").classList.remove("hidden");$("#logoutButton").classList.add("hidden");$("#loginForm").reset();$("#loginStatus").textContent="You have signed out."}
 
 function youtubeId(value){
  try{
@@ -611,6 +612,7 @@ function wireForms(){
   setBusy(f,false);if(result.error){notify("Could not save assignment plan: "+result.error.message,true);return}editingAssignmentId=null;f.reset();f.querySelector("[type=submit]").textContent="Save assignment plan";notify("Assignment plan saved.");await loadAll();
  });
 }
+function publishAdminContext(){window.CrowRulesAdminContext={client:client(),user:currentUser};window.dispatchEvent(new CustomEvent("crowrules-admin-ready"));}
 async function init(){
  wireForms();
  try{
@@ -620,7 +622,7 @@ async function init(){
    if(!userError&&userData.user){
     currentUser=userData.user;
     const {data:isAdmin,error:accessError}=await client().rpc("recruitment_admin_access_check");
-    if(!accessError&&isAdmin===true){$("#loginView").classList.add("hidden");$("#adminView").classList.remove("hidden");$("#logoutButton").classList.remove("hidden");$("#signedInLabel").textContent="Signed in as "+(currentUser.email||"verified administrator");await loadAll();}
+    if(!accessError&&isAdmin===true){publishAdminContext();$("#loginView").classList.add("hidden");$("#adminView").classList.remove("hidden");$("#logoutButton").classList.remove("hidden");$("#signedInLabel").textContent="Signed in as "+(currentUser.email||"verified administrator");await loadAll();}
     else await client().auth.signOut();
    }
   }
