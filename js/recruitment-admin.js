@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -31,7 +31,7 @@ async function loadAll(){
  await loadVisionVideo();
  await loadVisionStudio();
 }
-function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects()}
+function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true))}
 function renderMetrics(){
  $("#metricTotal").textContent=applications.length;
  $("#metricNew").textContent=applications.filter(a=>a.status==="new").length;
@@ -184,7 +184,7 @@ function startPositionEdit(id){const x=positions.find(v=>v.id===id);if(!x)return
 function startAssignmentEdit(id){const x=assignments.find(v=>v.id===id);if(!x)return;editingAssignmentId=id;const f=$("#assignmentForm");for(const k of ["team_member_id","title","description","division","status","start_date","end_date"])if(f.elements[k])f.elements[k].value=x[k]??"";f.querySelector("[type=submit]").textContent="Save assignment changes";f.scrollIntoView({behavior:"smooth",block:"start"})}
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){$$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
+function showTab(name){$$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true))}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
@@ -293,8 +293,43 @@ async function loadVisionLeads(){
 
 async function deleteVisionLead(id){if(!window.confirm("Permanently delete this Vision inquiry?"))return;const {error}=await client().from("crowrules_vision_leads").delete().eq("id",id);if(error){notify("Could not delete inquiry: "+error.message,true);return}notify("Vision inquiry deleted.");await loadVisionLeads()}
 
-function wireForms(){
- $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
+
+function renderPeople(){
+ const q=($("#peopleSearch")?.value||"").trim().toLowerCase(),type=$("#peopleTypeFilter")?.value||"",status=$("#peopleStatusFilter")?.value||"";
+ const rows=team.filter(m=>(!type||(m.member_type||"staff")===type)&&(!status||m.status===status)&&(!q||[m.full_name,m.title,m.department,m.division,m.bio].join(" ").toLowerCase().includes(q)));
+ const count=t=>team.filter(m=>(m.member_type||"staff")===t).length;
+ $("#peopleStaffCount").textContent=count("staff");$("#peopleVolunteerCount").textContent=count("volunteer");$("#peopleActiveCount").textContent=team.filter(m=>m.status==="active").length;$("#peoplePrivateCount").textContent=team.filter(m=>!m.is_public).length;
+ $("#peopleDirectory").innerHTML=rows.map(m=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(m.full_name)+'</strong><span class="pill">'+esc((m.member_type||"staff").replace("_"," "))+'</span></div><small>'+esc(m.title)+' · '+esc(m.department||m.division||"Company-wide")+'</small><p>'+esc(m.bio||"No bio added.")+'</p><div class="team-record-meta"><span>Status: '+esc(m.status)+'</span><span>'+(m.is_public?"Public approved":"Private")+'</span></div><div class="inline-actions"><button class="btn btn-outline btn-small" data-person-edit="'+esc(m.id)+'">Edit record</button><button class="text-button" data-person-delete="'+esc(m.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No people match these filters.</div>';
+ $("[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
+ $("[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
+}
+async function loadSitewide(){
+ const host=$("#sitewideList");if(!host)return;
+ const {data,error}=await client().from("crowrules_sitewide_content").select("*").order("page_key");
+ if(error)throw error;sitewideRows=data||[];
+ host.innerHTML=sitewideRows.map(x=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(x.page_title)+'</strong><span class="pill">'+(x.is_published?"Published":"Draft")+'</span></div><small>'+esc(x.page_key)+' · Updated '+date(x.updated_at,false)+'</small><p>'+esc(x.meta_description||"No meta description")+'</p><div class="inline-actions"><button class="btn btn-outline btn-small" data-sitewide-edit="'+esc(x.id)+'">Edit</button><button class="text-button" data-sitewide-delete="'+esc(x.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No sitewide content records yet. Create your first page record.</div>';
+ $("[data-sitewide-edit]").forEach(b=>b.addEventListener("click",()=>editSitewide(b.dataset.sitewideEdit)));
+ $("[data-sitewide-delete]").forEach(b=>b.addEventListener("click",()=>deleteSitewide(b.dataset.sitewideDelete)));
+}
+function editSitewide(id){
+ const x=sitewideRows.find(v=>v.id===id);if(!x)return;editingSitewideId=id;const f=$("#sitewideForm");
+ f.elements.page_key.value=x.page_key;f.elements.page_key.readOnly=true;f.elements.page_title.value=x.page_title;f.elements.meta_title.value=x.meta_title||"";f.elements.meta_description.value=x.meta_description||"";f.elements.content.value=JSON.stringify(x.content||{},null,2);f.elements.is_published.checked=!!x.is_published;
+ $("#sitewideFormHeading").textContent="Edit content record";$("#sitewideCancel").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function resetSitewideForm(){editingSitewideId=null;const f=$("#sitewideForm");f.reset();f.elements.page_key.readOnly=false;f.elements.content.value='{}';$("#sitewideFormHeading").textContent="Create a page content record";$("#sitewideCancel").classList.add("hidden");}
+async function saveSitewide(e){
+ e.preventDefault();const f=e.currentTarget,v=formObject(f),status=$("#sitewideStatus");let content;
+ try{content=JSON.parse(v.content)}catch(err){status.textContent="JSON error: "+err.message;return}
+ if(!content||typeof content!=="object"||Array.isArray(content)){status.textContent="Content must be a JSON object.";return}
+ setBusy(f,true);
+ const patch={page_title:v.page_title.trim(),meta_title:v.meta_title||null,meta_description:v.meta_description||null,content,is_published:isChecked(f,"is_published"),updated_at:new Date().toISOString(),updated_by:currentUser.id};
+ const result=editingSitewideId?await client().from("crowrules_sitewide_content").update(patch).eq("id",editingSitewideId):await client().from("crowrules_sitewide_content").insert({...patch,page_key:v.page_key.trim()});
+ setBusy(f,false);if(result.error){status.textContent="Save failed: "+result.error.message;return}
+ status.textContent="Content record saved.";notify("Sitewide content record saved.");resetSitewideForm();await loadSitewide();
+}
+async function deleteSitewide(id){if(!confirm("Delete this sitewide content record? This cannot be undone."))return;const {error}=await client().from("crowrules_sitewide_content").delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Sitewide content record deleted.");await loadSitewide()}
+\nfunction wireForms(){
+ $("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);\n $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
  $$(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
@@ -314,7 +349,7 @@ function wireForms(){
  });
  $("#teamForm").addEventListener("submit",async e=>{
   e.preventDefault();const f=e.currentTarget,v=formObject(f);setBusy(f,true);
-  const patch={full_name:v.full_name.trim(),title:v.title.trim(),department:v.department||null,division:v.division||null,bio:v.bio||null,profile_url:v.profile_url||null,avatar_url:v.avatar_url||null,reports_to_member_id:v.reports_to_member_id||null,status:v.status,is_public:isChecked(f,"is_public"),sort_order:Number(v.sort_order)||0,updated_at:new Date().toISOString()};
+  const patch={full_name:v.full_name.trim(),member_type:v.member_type||"staff",title:v.title.trim(),department:v.department||null,division:v.division||null,bio:v.bio||null,profile_url:v.profile_url||null,avatar_url:v.avatar_url||null,reports_to_member_id:v.reports_to_member_id||null,status:v.status,is_public:isChecked(f,"is_public"),sort_order:Number(v.sort_order)||0,updated_at:new Date().toISOString()};
   const result=editingTeamId
    ? await client().from("recruitment_team_members").update(patch).eq("id",editingTeamId)
    : await client().from("recruitment_team_members").insert({...patch,created_by:currentUser.id});
