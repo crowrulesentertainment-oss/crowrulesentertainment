@@ -283,7 +283,8 @@ async function loadVisionLeads(){
  if(error){host.innerHTML='<div class="empty">Could not load inquiries: '+esc(error.message)+'</div>';return}
  host.innerHTML=data.length?data.map(x=>'<article class="list-item"><div class="surface-head"><strong>'+esc(x.name)+' · '+esc(x.lead_type)+'</strong><small>'+date(x.created_at)+'</small></div><p><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></p>'+(x.organization?'<p>'+esc(x.organization)+'</p>':'')+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</article>').join(""):'<div class="empty">No Vision inquiries yet.</div>';
 }
-\nfunction wireForms(){
+
+function wireForms(){
  $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
