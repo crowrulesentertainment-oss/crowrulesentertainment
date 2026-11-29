@@ -287,8 +287,11 @@ async function loadVisionLeads(){
  const host=$("#visionLeadList");if(!host)return;host.innerHTML='<div class="empty">Loading…</div>';
  const {data,error}=await client().from("crowrules_vision_leads").select("*").order("created_at",{ascending:false}).limit(150);
  if(error){host.innerHTML='<div class="empty">Could not load inquiries: '+esc(error.message)+'</div>';return}
- host.innerHTML=data.length?data.map(x=>'<article class="list-item"><div class="surface-head"><strong>'+esc(x.name)+' · '+esc(x.lead_type)+'</strong><small>'+date(x.created_at)+'</small></div><p><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></p>'+(x.organization?'<p>'+esc(x.organization)+'</p>':'')+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</article>').join(""):'<div class="empty">No Vision inquiries yet.</div>';
+ host.innerHTML=data.length?data.map(x=>'<article class="list-item"><div class="surface-head"><strong>'+esc(x.name)+' · '+esc(x.lead_type)+'</strong><small>'+date(x.created_at)+'</small></div><p><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></p>'+(x.organization?'<p>'+esc(x.organization)+'</p>':'')+(x.message?'<p>'+esc(x.message)+'</p>':'')+'<button class="text-button" data-delete-vision-lead="'+esc(x.id)+'">Delete inquiry</button></article>').join(""):'<div class="empty">No Vision inquiries yet.</div>';
+  $$("[data-delete-vision-lead]").forEach(b=>b.addEventListener("click",()=>deleteVisionLead(b.dataset.deleteVisionLead)));
 }
+
+async function deleteVisionLead(id){if(!window.confirm("Permanently delete this Vision inquiry?"))return;const {error}=await client().from("crowrules_vision_leads").delete().eq("id",id);if(error){notify("Could not delete inquiry: "+error.message,true);return}notify("Vision inquiry deleted.");await loadVisionLeads()}
 
 function wireForms(){
  $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
