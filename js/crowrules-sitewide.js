@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V5
+/* CrowRules Sitewide Universal Shell V6
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,8 +6,8 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV5Booted)return;
-window.__CrowRulesSitewideV5Booted=true;
+if(window.__CrowRulesSitewideV6Booted)return;
+window.__CrowRulesSitewideV6Booted=true;
 
 const CONFIG={
   supabaseUrl:'https://cevylpnoexugwgygvtgu.supabase.co',
@@ -150,7 +150,7 @@ function wireDropdowns(nav){
   btn.onclick=e=>{
    e.stopPropagation();
    const p=btn.parentElement,open=p.classList.contains('open');
-   closeDrops(p);p.classList.toggle('open',!open);btn.setAttribute('aria-expanded',String(!open));
+   p.classList.toggle('open',!open);btn.setAttribute('aria-expanded',String(!open));
    if(!open){requestAnimationFrame(()=>positionDrop(p));}
   };
   btn.onkeydown=e=>{
@@ -284,20 +284,22 @@ function mount(state){
  if(!bar){
   bar=document.createElement('div');
   bar.className='cr-sitewide';
-  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Close Universal CrowRules Membership navigation" title="Close navigation">×</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
+  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Close CrowRules navigation" title="Close navigation">×</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
   document.body.prepend(bar);
  }
  const nav=bar.querySelector('.cr-sw-nav');
- const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='CROWRULES MENU';r.setAttribute('aria-label','Reopen Universal CrowRules Membership navigation');document.body.appendChild(r)}return r})();
- const closed=localStorage.getItem('crowrules-sitewide-nav-closed')==='1';
+ const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='CROWRULES MENU';r.setAttribute('aria-label','Open CrowRules navigation');document.body.appendChild(r)}return r})();
+ let navPreference='1';
+ try{navPreference=localStorage.getItem('crowrules-sitewide-nav-closed')??'1'}catch(_){}
+ const closed=navPreference!=='0';
  bar.classList.toggle('cr-sw-hidden',closed);document.body.classList.toggle('cr-sw-nav-closed',closed);reopen.style.display=closed?'block':'none';
- reopen.onclick=()=>{localStorage.removeItem('crowrules-sitewide-nav-closed');bar.classList.remove('cr-sw-hidden');document.body.classList.remove('cr-sw-nav-closed');reopen.style.display='none';};
+ reopen.onclick=()=>{try{localStorage.setItem('crowrules-sitewide-nav-closed','0')}catch(_){}bar.classList.remove('cr-sw-hidden');document.body.classList.remove('cr-sw-nav-closed');reopen.style.display='none';};
  nav.innerHTML=NAV_GROUPS.map(g=>'<div class="cr-sw-drop"><button type="button" aria-haspopup="true" aria-expanded="false">'+esc(g.label)+' <span class="chev" aria-hidden="true">▾</span></button><div class="cr-sw-menu" role="menu"><div class="cr-sw-heading">'+esc(g.label)+'</div>'+g.items.map(x=>menuLink(x[0],x[1])).join('')+'</div></div>').join('')
   +'<div class="cr-sw-drop"><button class="cr-sw-membership" type="button" aria-haspopup="true" aria-expanded="false">MEMBERSHIP <span class="chev" aria-hidden="true">▾</span></button><div class="cr-sw-menu" role="menu"><div class="cr-sw-heading">UNIVERSAL MEMBERSHIP</div>'+menuLink('Membership Home',CONFIG.membership)+menuLink('Membership Plans',CONFIG.membership+'#plans')+menuLink('Benefits',CONFIG.membership+'#benefits')+menuLink('FAQ',CONFIG.membership+'#faq')+menuLink('My Account','https://crowrulesentertainment-oss.github.io/members/')+'</div></div>';
  wireDropdowns(nav);
 
  const closeBtn=bar.querySelector('#cr-sw-close');
- closeBtn.onclick=()=>{bar.classList.add('cr-sw-hidden');document.body.classList.add('cr-sw-nav-closed');localStorage.setItem('crowrules-sitewide-nav-closed','1');document.querySelector('.cr-sw-account-menu')?.classList.remove('open')};
+ closeBtn.onclick=()=>{bar.classList.add('cr-sw-hidden');document.body.classList.add('cr-sw-nav-closed');try{localStorage.setItem('crowrules-sitewide-nav-closed','1')}catch(_){}document.querySelector('.cr-sw-account-menu')?.classList.remove('open');closeDrops()};
  const btn=bar.querySelector('#cr-sw-account');
  const signed=!!state.user;
  btn.innerHTML='<span class="cr-sw-dot'+(state.error?' offline':'')+'"></span><span>'+esc(signed?'MEMBER':state.error?'OFFLINE':'LOG IN / JOIN')+'</span>';
