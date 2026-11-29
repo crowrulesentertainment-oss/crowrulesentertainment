@@ -588,10 +588,10 @@ async function boot(){
    window.__CRUniversalNotificationsLoader=true;
    const existingNotificationScript=document.querySelector('script[src*="crowrules-notifications.js"]');
    if(existingNotificationScript){
-    if(!existingNotificationScript.src.includes('v=5'))existingNotificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=5';
+    if(!existingNotificationScript.src.includes('v=5'))existingNotificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=6';
    }else{
     const notificationScript=document.createElement('script');
-    notificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=5';
+    notificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=6';
     notificationScript.defer=true;
     notificationScript.dataset.crUniversalNotifications='true';
     document.head.appendChild(notificationScript);
