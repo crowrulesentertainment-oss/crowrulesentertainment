@@ -459,10 +459,81 @@ function renderPeople(){
  $$("[data-person-edit]").forEach(b=>b.addEventListener("click",()=>{showTab("team");startTeamEdit(b.dataset.personEdit)}));
  $$("[data-person-delete]").forEach(b=>b.addEventListener("click",()=>deleteRow("recruitment_team_members",b.dataset.personDelete,"Permanently delete this person record? Related assignment records may prevent deletion.")));
 }
+function toLocalInput(value){
+ if(!value)return "";
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return "";
+ return localDateTimeValue(d);
+}
+function setUniversalNoticeForm(row){
+ const f=$("#universalNoticeForm");if(!f)return;
+ const content=row?.content||{};
+ f.elements.title.value=content.title||"";
+ f.elements.message.value=content.message||"";
+ f.elements.severity.value=["info","warning","important"].includes(content.severity)?content.severity:"info";
+ f.elements.actionLabel.value=content.actionLabel||"";
+ f.elements.actionUrl.value=content.actionUrl||"";
+ f.elements.startAt.value=toLocalInput(content.startAt);
+ f.elements.endAt.value=toLocalInput(content.endAt);
+ f.elements.enabled.checked=content.enabled===true;
+ f.elements.is_published.checked=row?.is_published===true;
+ f.elements.dismissible.checked=content.dismissible!==false;
+ f.elements.rememberDismissal.checked=content.rememberDismissal!==false;
+ const badge=$("#universalNoticeStatusBadge");
+ if(badge)badge.textContent=row?.is_published&&content.enabled?"Published · Enabled":row?.is_published?"Published · Disabled":"Draft · Unpublished";
+}
+async function loadUniversalNotice(){
+ const {data,error}=await client().from("crowrules_sitewide_content").select("*").eq("page_key","universal-notification").maybeSingle();
+ if(error)throw error;
+ const row=data||null;
+ setUniversalNoticeForm(row);
+ $("#universalNoticeFormStatus").textContent=row?"Loaded saved universal notification settings.":"No universal notification record found yet. Saving will create one.";
+ return row;
+}
+async function saveUniversalNotice(e){
+ e.preventDefault();
+ const f=e.currentTarget,status=$("#universalNoticeFormStatus"),v=formObject(f);
+ const title=(v.title||"").trim(),message=(v.message||"").trim(),actionLabel=(v.actionLabel||"").trim(),actionUrl=(v.actionUrl||"").trim();
+ if((actionLabel&&!actionUrl)||(!actionLabel&&actionUrl)){status.textContent="Enter both an action label and URL, or leave both blank.";return}
+ if(actionUrl){try{const u=new URL(actionUrl);if(!["http:","https:"].includes(u.protocol))throw Error();}catch(_){status.textContent="The action URL must be a valid HTTP or HTTPS link.";return}}
+ if(v.startAt&&v.endAt&&new Date(v.endAt)<=new Date(v.startAt)){status.textContent="The end time must be later than the start time.";return}
+ if(isChecked(f,"enabled")&&isChecked(f,"is_published")&&!message){status.textContent="Add a message before enabling and publishing the notification.";return}
+ setBusy(f,true);
+ const {data:existing,error:lookupError}=await client().from("crowrules_sitewide_content").select("id,meta_title,meta_description").eq("page_key","universal-notification").maybeSingle();
+ if(lookupError){setBusy(f,false);status.textContent="Could not load existing notification: "+lookupError.message;return}
+ const content={
+  type:"universal_notification",enabled:isChecked(f,"enabled"),status:isChecked(f,"is_published")?"published":"draft",
+  scope:"all_crowrules_websites",display:"sitewide_banner",position:"top",
+  dismissible:isChecked(f,"dismissible"),rememberDismissal:isChecked(f,"rememberDismissal"),
+  startAt:v.startAt?new Date(v.startAt).toISOString():null,endAt:v.endAt?new Date(v.endAt).toISOString():null,
+  severity:v.severity||"info",title,message,actionLabel,actionUrl,
+  notes:"Managed from the CrowRules Company Administration Center."
+ };
+ const patch={page_title:"CrowRules Universal Notification",meta_title:"CrowRules Universal Notification",meta_description:"Central sitewide announcement settings for the CrowRules network.",content,is_published:isChecked(f,"is_published"),updated_at:new Date().toISOString(),updated_by:currentUser.id};
+ const result=existing
+  ? await client().from("crowrules_sitewide_content").update(patch).eq("id",existing.id)
+  : await client().from("crowrules_sitewide_content").insert({...patch,page_key:"universal-notification"});
+ setBusy(f,false);
+ if(result.error){status.textContent="Save failed: "+result.error.message;return}
+ status.textContent="Universal notification settings saved.";
+ notify(isChecked(f,"is_published")&&isChecked(f,"enabled")?"Universal notification published and enabled.":"Universal notification settings saved.");
+ await loadSitewide();await loadUniversalNotice();
+}
+async function disableUniversalNotice(){
+ if(!confirm("Disable and unpublish the universal notification across CrowRules websites?"))return;
+ const status=$("#universalNoticeFormStatus");
+ const {data:row,error:readError}=await client().from("crowrules_sitewide_content").select("id,content").eq("page_key","universal-notification").maybeSingle();
+ if(readError){status.textContent="Could not load notification: "+readError.message;return}
+ if(!row){status.textContent="No notification record exists.";return}
+ const content={...(row.content||{}),enabled:false,status:"draft"};
+ const {error}=await client().from("crowrules_sitewide_content").update({content,is_published:false,updated_at:new Date().toISOString(),updated_by:currentUser.id}).eq("id",row.id);
+ if(error){status.textContent="Could not disable notification: "+error.message;return}
+ status.textContent="Notification disabled and unpublished.";
+ notify("Universal notification disabled and unpublished.");await loadSitewide();await loadUniversalNotice();
+}
 async function loadSitewide(){
  const host=$("#sitewideList");if(!host)return;
  const {data,error}=await client().from("crowrules_sitewide_content").select("*").order("page_key");
- if(error)throw error;sitewideRows=data||[];
+ if(error)throw error;sitewideRows=data||[];const notice=sitewideRows.find(x=>x.page_key==="universal-notification");if(notice)setUniversalNoticeForm(notice);
  host.innerHTML=sitewideRows.map(x=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(x.page_title)+'</strong><span class="pill">'+(x.is_published?"Published":"Draft")+'</span></div><small>'+esc(x.page_key)+' · Updated '+date(x.updated_at,false)+'</small><p>'+esc(x.meta_description||"No meta description")+'</p><div class="inline-actions"><button class="btn btn-outline btn-small" data-sitewide-edit="'+esc(x.id)+'">Edit</button><button class="text-button" data-sitewide-delete="'+esc(x.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No sitewide content records yet. Create your first page record.</div>';
  $$("[data-sitewide-edit]").forEach(b=>b.addEventListener("click",()=>editSitewide(b.dataset.sitewideEdit)));
  $$("[data-sitewide-delete]").forEach(b=>b.addEventListener("click",()=>deleteSitewide(b.dataset.sitewideDelete)));
@@ -497,7 +568,7 @@ function wireCalendar(){
  $("#companyCalendarAgenda").addEventListener("click",e=>{const edit=e.target.closest("[data-calendar-edit]"),del=e.target.closest("[data-calendar-delete]");if(edit)editCalendarEvent(edit.dataset.calendarEdit);if(del)deleteCalendarEvent(del.dataset.calendarDelete)});
 }
 function wireForms(){
- wireCalendar();$("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
+ wireCalendar();$("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#universalNoticeForm").addEventListener("submit",saveUniversalNotice);$("#universalNoticeReload").addEventListener("click",()=>loadUniversalNotice().catch(e=>$("#universalNoticeFormStatus").textContent="Load failed: "+e.message));$("#universalNoticeDisable").addEventListener("click",disableUniversalNotice);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
  $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
