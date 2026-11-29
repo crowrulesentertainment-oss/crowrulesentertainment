@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},companyCalendarEvents=[],calendarSourceEvents=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarDivisionFilter="",editingCalendarId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},teamUserDirectory=[],companyCalendarEvents=[],calendarSourceEvents=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarDivisionFilter="",editingCalendarId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -27,6 +27,7 @@ async function loadAll(){
  const labels=["applications","interviews","positions","team profiles","assignments"];
  for(let i=0;i<results.length;i++){if(results[i].error)throw Error("Could not load "+labels[i]+": "+results[i].error.message)}
  [applications,interviews,positions,team,assignments]=results.map(r=>r.data||[]);
+ const directory=await client().rpc("company_calendar_user_directory");teamUserDirectory=directory.error?[]:(directory.data||[]);
  renderAll();
  await loadVisionVideo();
  await loadVisionStudio();
@@ -106,12 +107,13 @@ async function saveMessage(e){
  f.reset();notify("Private communication entry saved.");loadMessages(a.id);
 }
 function populateSelects(){
- const app=$("#interviewApplicant"),mem=$("#assignmentMember"),reports=$("#reportsTo");
- const appVal=app.value,memVal=mem.value,repVal=reports.value;
+ const app=$("#interviewApplicant"),mem=$("#assignmentMember"),reports=$("#reportsTo"),authLink=$("#teamAuthUser");
+ const appVal=app.value,memVal=mem.value,repVal=reports.value,authVal=authLink?.value;
  app.innerHTML='<option value="">Select an applicant</option>'+applications.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+esc(a.role_title)+'</option>').join("");
  mem.innerHTML='<option value="">Select a team member</option>'+team.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' — '+esc(m.title)+'</option>').join("");
  reports.innerHTML='<option value="">No reporting parent / owner</option>'+team.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' — '+esc(m.title)+'</option>').join("");
  if(appVal)app.value=appVal;if(memVal)mem.value=memVal;if(repVal)reports.value=repVal;
+ if(authLink){authLink.innerHTML='<option value="">No linked account</option>'+teamUserDirectory.map(u=>'<option value="'+esc(u.user_id)+'">'+esc(u.email)+'</option>').join(""));if(authVal)authLink.value=authVal;}
 }
 function renderInterviews(){
  $("#interviewList").innerHTML=interviews.map(i=>{const a=applications.find(x=>x.id===i.application_id);return '<article class="list-card"><div class="list-card-head"><strong>'+esc(a?.name||"Applicant record")+'</strong><span class="pill '+esc(i.status)+'">'+esc(MEETING_LABELS[i.status]||i.status)+'</span></div><p>'+date(i.scheduled_at)+' · '+esc(i.duration_minutes)+' min · '+esc(i.meeting_type.replace("_"," "))+'</p>'+(i.location_or_link?'<p>'+esc(i.location_or_link)+'</p>':'')+(i.notes?'<small>'+esc(i.notes)+'</small>':'')+'<div class="inline-actions"><select data-interview-status="'+esc(i.id)+'">'+Object.entries(MEETING_LABELS).map(([v,l])=>'<option value="'+v+'" '+(i.status===v?"selected":"")+'>'+l+'</option>').join("")+'</select><button class="btn btn-outline btn-small" data-edit-interview="'+esc(i.id)+'">Edit</button><button class="text-button" data-delete-interview="'+esc(i.id)+'">Delete</button></div></article>'}).join("")||'<div class="empty">No conversations scheduled yet.</div>';
@@ -145,6 +147,7 @@ function startTeamEdit(id){
  f.elements.bio.value=m.bio||"";
  f.elements.profile_url.value=m.profile_url||"";
  f.elements.avatar_url.value=m.avatar_url||"";
+ $("#teamAuthUser").value=m.auth_user_id||"";
  f.elements.status.value=m.status||"planned";
  f.elements.is_public.checked=!!m.is_public;
  f.elements.sort_order.value=m.sort_order??0;
@@ -371,9 +374,9 @@ function renderCompanyCalendar(){
  const monthEvents=events.filter(e=>{const d=new Date(e.starts_at);return d.getFullYear()===y&&d.getMonth()===m}).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
  $("#companyCalendarAgenda").innerHTML=monthEvents.map(e=>'<div class="calendar-agenda-row"><div class="calendar-agenda-date"><strong>'+new Date(e.starts_at).toLocaleDateString(undefined,{day:"2-digit"})+'</strong><small>'+new Date(e.starts_at).toLocaleDateString(undefined,{month:"short"})+'</small></div><div class="calendar-agenda-main"><strong>'+esc(e.title)+'</strong><small>'+esc(CALENDAR_DIVISIONS[e.division]||e.division)+' · '+esc(CALENDAR_TYPES[e.event_type]||e.event_type)+' · '+date(e.starts_at)+'</small>'+(e.notes?'<small>'+esc(e.notes)+'</small>':"")+'</div>'+(e.manual?'<div class="calendar-agenda-actions"><button type="button" class="btn btn-quiet btn-small" data-calendar-edit="'+esc(e.id)+'">Edit</button><button type="button" class="btn btn-quiet btn-small" data-calendar-delete="'+esc(e.id)+'">Delete</button></div>':'<span class="pill">Linked</span>')+'</div>').join("")||'<div class="empty">No events scheduled for this month. Add a milestone or production date below.</div>';
 }
-function resetCalendarForm(){const f=$("#companyCalendarForm");if(!f)return;f.reset();editingCalendarId=null;$("#calendarFormTitle").textContent="Create calendar event";$("#calendarCancelEdit").classList.add("hidden");f.elements.event_type.value="milestone";$("#calendarFormStatus").textContent=""}
-function editCalendarEvent(id){const e=companyCalendarEvents.find(x=>x.id===id);if(!e)return;const f=$("#companyCalendarForm");editingCalendarId=id;f.elements.title.value=e.title;f.elements.division.value=e.division;f.elements.event_type.value=e.event_type;f.elements.starts_at.value=localDateTime(e.starts_at);f.elements.ends_at.value=localDateTime(e.ends_at);f.elements.location.value=e.location||"";f.elements.notes.value=e.notes||"";$("#calendarFormTitle").textContent="Edit calendar event";$("#calendarCancelEdit").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"center"})}
-async function saveCalendarEvent(e){e.preventDefault();const f=e.currentTarget,v=formObject(f),start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;if(end&&end<start){notify("The event end must be after its start.",true);return}const payload={title:v.title.trim(),division:v.division,event_type:v.event_type,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,location:v.location||null,notes:v.notes||null,updated_at:new Date().toISOString()};const result=editingCalendarId?await client().from("company_calendar_events").update(payload).eq("id",editingCalendarId):await client().from("company_calendar_events").insert({...payload,created_by:currentUser.id});if(result.error){notify("Could not save calendar event: "+result.error.message,true);return}resetCalendarForm();notify(editingCalendarId?"Calendar event updated.":"Calendar event added.");await loadCalendar()}
+function resetCalendarForm(){const f=$("#companyCalendarForm");if(!f)return;f.reset();editingCalendarId=null;$("#calendarFormTitle").textContent="Create calendar event";$("#calendarCancelEdit").classList.add("hidden");f.elements.event_type.value="milestone";f.querySelectorAll('[name="reminder_offsets"]').forEach(c=>c.checked=true);$("#calendarFormStatus").textContent=""}
+function editCalendarEvent(id){const e=companyCalendarEvents.find(x=>x.id===id);if(!e)return;const f=$("#companyCalendarForm");editingCalendarId=id;f.elements.title.value=e.title;f.elements.division.value=e.division;f.elements.event_type.value=e.event_type;f.elements.starts_at.value=localDateTime(e.starts_at);f.elements.ends_at.value=localDateTime(e.ends_at);f.elements.location.value=e.location||"";f.elements.notes.value=e.notes||"";f.querySelectorAll('[name="reminder_offsets"]').forEach(c=>c.checked=(e.reminder_offsets_minutes||[1440,60,15]).includes(Number(c.value)));$("#calendarFormTitle").textContent="Edit calendar event";$("#calendarCancelEdit").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"center"})}
+async function saveCalendarEvent(e){e.preventDefault();const f=e.currentTarget,v=formObject(f),start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;if(end&&end<start){notify("The event end must be after its start.",true);return}const payload={title:v.title.trim(),division:v.division,event_type:v.event_type,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,location:v.location||null,notes:v.notes||null,reminder_offsets_minutes:Array.from(f.querySelectorAll('[name="reminder_offsets"]:checked')).map(c=>Number(c.value)),updated_at:new Date().toISOString()};const result=editingCalendarId?await client().from("company_calendar_events").update(payload).eq("id",editingCalendarId):await client().from("company_calendar_events").insert({...payload,created_by:currentUser.id});if(result.error){notify("Could not save calendar event: "+result.error.message,true);return}resetCalendarForm();notify(editingCalendarId?"Calendar event updated.":"Calendar event added.");await loadCalendar()}
 async function deleteCalendarEvent(id){if(!confirm("Delete this company calendar event?"))return;const {error}=await client().from("company_calendar_events").delete().eq("id",id);if(error){notify("Could not delete event: "+error.message,true);return}notify("Calendar event deleted.");await loadCalendar()}
 function renderDashboard(){
  const cutoff=new Date(Date.now()-7*86400000).toISOString(),cutoffDay=cutoff.slice(0,10);
@@ -511,7 +514,7 @@ function wireForms(){
  });
  $("#teamForm").addEventListener("submit",async e=>{
   e.preventDefault();const f=e.currentTarget,v=formObject(f);setBusy(f,true);
-  const patch={full_name:v.full_name.trim(),member_type:v.member_type||"staff",title:v.title.trim(),department:v.department||null,division:v.division||null,bio:v.bio||null,profile_url:v.profile_url||null,avatar_url:v.avatar_url||null,reports_to_member_id:v.reports_to_member_id||null,status:v.status,is_public:isChecked(f,"is_public"),sort_order:Number(v.sort_order)||0,updated_at:new Date().toISOString()};
+  const patch={full_name:v.full_name.trim(),member_type:v.member_type||"staff",title:v.title.trim(),department:v.department||null,division:v.division||null,bio:v.bio||null,profile_url:v.profile_url||null,avatar_url:v.avatar_url||null,auth_user_id:v.auth_user_id||null,reports_to_member_id:v.reports_to_member_id||null,status:v.status,is_public:isChecked(f,"is_public"),sort_order:Number(v.sort_order)||0,updated_at:new Date().toISOString()};
   const result=editingTeamId
    ? await client().from("recruitment_team_members").update(patch).eq("id",editingTeamId)
    : await client().from("recruitment_team_members").insert({...patch,created_by:currentUser.id});
