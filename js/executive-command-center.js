@@ -7,7 +7,7 @@ const dt=v=>v?new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",mo
 const dayKey=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));
 const statusLabel=v=>String(v||"planned").replaceAll("_"," ");
 let ctx=null,events=[],live=[],divisions=[],roadmap=[],timer=null,editingRoadmapId=null,lastRange=7;
-const DIVISION_LABELS={"company":"Company website","podcasting":"Podcasting","tacoma-nights":"Tacoma Nights","back-deck-live":"Back Deck Live","productions":"CrowRules Productions","crowrules-tv":"CrowRules TV","crowrules-plus":"CrowRules+","memorials":"CrowRules Memorials","dreamscapes":"CrowRules Dreamscapes","student-podcast":"Student Podcast","tacoma-community-hub":"Tacoma Community Hub"};
+const DIVISION_LABELS={"company":"Company website","crowrulesentertainment":"Company website","podcasting":"Podcasting","tacoma-nights":"Tacoma Nights","tacomanights":"Tacoma Nights","back-deck-live":"Back Deck Live","backdecklive":"Back Deck Live","productions":"CrowRules Productions","crowrules-tv":"CrowRules TV","crowrules-plus":"CrowRules+","memorials":"CrowRules Memorials","dreamscapes":"CrowRules Dreamscapes","student-podcast":"Student Podcast","studentpodcast":"Student Podcast","tacoma-community-hub":"Tacoma Community Hub","tacoma":"Tacoma Community Hub"};
 function db(){return ctx?.client}
 function optOut(){try{return localStorage.getItem("cr_analytics_opt_out")==="1"}catch(_){return false}}
 function setStatus(id,text){const el=$(id);if(el)el.textContent=text}
