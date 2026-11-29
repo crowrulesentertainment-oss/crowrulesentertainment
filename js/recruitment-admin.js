@@ -203,7 +203,7 @@ async function handleLogout(){await client().auth.signOut();currentUser=null;app
 function youtubeId(value){
  try{
   const u=new URL(value);
-  const host=u.hostname.toLowerCase().replace(/^www\\./,"");
+  const host=u.hostname.toLowerCase().replace(/^www\./,"");
   if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";
   if(host==="youtube.com"||host==="m.youtube.com"||host==="youtube-nocookie.com"){
    if(u.pathname==="/watch")return u.searchParams.get("v")||"";
