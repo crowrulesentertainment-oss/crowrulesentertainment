@@ -113,6 +113,12 @@ function css(){
 .cr-sw-account-menu .membership-link{color:#78efff}.cr-sw-divider{height:1px;background:#ffffff12;margin:3px 4px}
 .cr-sw-status{padding:8px 9px 5px;color:#8fa2b8;font:700 9px Arial;line-height:1.4}
 body{scroll-padding-top:70px}.cr-sitewide.cr-sw-hidden{display:none}.cr-sw-reopen{position:fixed;top:10px;right:10px;z-index:100001;display:none;padding:10px 14px;border:1px solid #78efff66;border-radius:9px;background:rgba(3,4,10,.97);color:#78efff;font:900 10px Arial;letter-spacing:.07em;cursor:pointer;box-shadow:0 10px 30px #0008}.cr-sw-reopen:hover,.cr-sw-reopen:focus-visible{background:#78efff12;color:#fff;outline:none}.cr-sw-nav-closed{scroll-padding-top:20px}
+.cr-universal-notice{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:min(1100px,calc(100vw - 28px));z-index:100004;display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid rgba(120,239,255,.35);border-left:4px solid #78efff;border-radius:12px;background:rgba(5,10,22,.98);color:#f5f8ff;box-shadow:0 18px 50px #0009;font:600 13px/1.5 Arial,sans-serif}
+.cr-universal-notice[data-severity="warning"]{border-left-color:#ffbf69;border-color:#ffbf6944}.cr-universal-notice[data-severity="important"]{border-left-color:#ff647c;border-color:#ff647c55}
+.cr-universal-notice-copy{min-width:0;flex:1}.cr-universal-notice-title{display:block;margin:0 0 3px;color:#78efff;font-weight:900;letter-spacing:.04em}.cr-universal-notice[data-severity="warning"] .cr-universal-notice-title{color:#ffbf69}.cr-universal-notice[data-severity="important"] .cr-universal-notice-title{color:#ff8496}
+.cr-universal-notice-message{margin:0;color:#e5eaf5}.cr-universal-notice-action{flex:none;padding:8px 12px;border:1px solid #78efff66;border-radius:8px;color:#78efff;text-decoration:none;font-weight:800;white-space:nowrap}.cr-universal-notice-dismiss{flex:none;border:0;background:transparent;color:#b8c3d8;font-size:20px;cursor:pointer;padding:4px 7px}
+@media(max-width:600px){.cr-universal-notice{top:58px;align-items:flex-start;gap:8px;padding:11px}.cr-universal-notice-action{font-size:11px;padding:7px 8px}.cr-universal-notice-message{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.cr-universal-notice{scroll-behavior:auto}}
 @media(max-width:850px){.cr-sw-in{flex-wrap:wrap}.cr-sw-nav{order:3;flex-basis:100%;overflow-x:auto;overflow-y:visible;padding-bottom:2px;scrollbar-width:none}.cr-sw-nav::-webkit-scrollbar{display:none}.cr-sw-account{margin-left:auto}.cr-sw-drop>button{font-size:9px;padding:7px 8px}.cr-sw-brand{font-size:13px}}
 @media(max-width:520px){.cr-sw-in{padding:6px 9px}.cr-sw-brand{font-size:12px}.cr-sw-account{font-size:9px;padding:7px 8px}.cr-sw-account-menu{right:9px;top:56px;width:calc(100vw - 18px)}}
 `;
@@ -216,6 +222,65 @@ async function applySitewideSettings(db){
    if(tagline)tagline.textContent=content.companyTagline.slice(0,100);
   }
  }catch(err){console.warn('[CrowRules sitewide] Sitewide content settings unavailable:',err?.message||err)}
+}
+
+
+async function applyUniversalNotification(db){
+ if(!db?.from)return;
+ const existing=document.getElementById('cr-universal-notice');
+ existing?.remove();
+ try{
+  const {data,error}=await db.from('crowrules_sitewide_content')
+   .select('content,page_title,updated_at')
+   .eq('page_key','universal-notification')
+   .eq('is_published',true)
+   .maybeSingle();
+  if(error)throw error;
+  const n=data?.content||{};
+  if(n.type!=='universal_notification'||n.enabled!==true)return;
+  const now=Date.now();
+  const start=n.startAt?Date.parse(n.startAt):NaN;
+  const end=n.endAt?Date.parse(n.endAt):NaN;
+  if(Number.isFinite(start)&&now<start)return;
+  if(Number.isFinite(end)&&now>end)return;
+  const title=String(n.title||data.page_title||'CrowRules Announcement').trim().slice(0,140);
+  const message=String(n.message||'').trim().slice(0,1200);
+  if(!message)return;
+  const key='cr-universal-notice-dismissed-'+String(data.updated_at||'').replace(/[^0-9]/g,'');
+  if(n.dismissible!==false){
+   try{if(n.rememberDismissal!==false&&localStorage.getItem(key)==='1')return;}catch(_){}
+  }
+  const banner=document.createElement('aside');
+  banner.id='cr-universal-notice';
+  banner.className='cr-universal-notice';
+  banner.dataset.severity=['info','warning','important'].includes(n.severity)?n.severity:'info';
+  banner.setAttribute('role',banner.dataset.severity==='important'?'alert':'status');
+  banner.setAttribute('aria-live',banner.dataset.severity==='important'?'assertive':'polite');
+  const copy=document.createElement('div');copy.className='cr-universal-notice-copy';
+  const heading=document.createElement('strong');heading.className='cr-universal-notice-title';heading.textContent=title;
+  const body=document.createElement('p');body.className='cr-universal-notice-message';body.textContent=message;
+  copy.append(heading,body);banner.appendChild(copy);
+  if(typeof n.actionLabel==='string'&&n.actionLabel.trim()&&typeof n.actionUrl==='string'&&n.actionUrl.trim()){
+   try{
+    const url=new URL(n.actionUrl,location.href);
+    if(['http:','https:'].includes(url.protocol)){
+     const action=document.createElement('a');action.className='cr-universal-notice-action';
+     action.href=url.href;action.textContent=n.actionLabel.trim().slice(0,60);
+     banner.appendChild(action);
+    }
+   }catch(_){}
+  }
+  if(n.dismissible!==false){
+   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='cr-universal-notice-dismiss';
+   dismiss.setAttribute('aria-label','Dismiss announcement');dismiss.textContent='×';
+   dismiss.addEventListener('click',()=>{
+    banner.remove();
+    if(n.rememberDismissal!==false){try{localStorage.setItem(key,'1')}catch(_){}}
+   });
+   banner.appendChild(dismiss);
+  }
+  document.body.appendChild(banner);
+ }catch(err){console.warn('[CrowRules sitewide] Universal notification unavailable:',err?.message||err)}
 }
 
 function ensureCorporateFooter(){
@@ -437,6 +502,7 @@ async function boot(){
   Object.assign(window.CrowRulesAuth,{client:db,session,user,ready:Promise.resolve(db)});
   initTacomaNightsAnalytics(db);
   await applySitewideSettings(db);
+  await applyUniversalNotification(db);
   mount({client:db,session,user});
 
   if(!window.__CrowRulesSitewideAuthBound){
