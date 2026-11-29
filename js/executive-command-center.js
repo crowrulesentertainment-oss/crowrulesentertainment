@@ -49,6 +49,42 @@ async function loadAnalytics(){
   if(!state||time-state.last>30*60*1000){state={last:time,index:(state?.index||0)+1};visitorSessions.set(visitor,state)}else state.last=time;
   return {id:"legacy-tn-"+visitor+"-"+time,session_id:visitor?("legacy-tn-"+visitor+"-"+state.index):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:visitor,source:"legacy-tacoma-nights-page-views"}};
  });
+ const hubRows=[];let hubError=null;
+ for(let start=0;start<100000;start+=1000){
+  let query=db().from("hub_page_views").select("session_id,page_path,viewed_at").order("viewed_at",{ascending:true}).range(start,start+999);
+  if(since)query=query.gte("viewed_at",since);
+  const result=await query;
+  if(result.error){hubError=result.error;break}
+  hubRows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
+ }
+ if(hubError)throw new Error("Tacoma Community Hub page history could not be loaded: "+hubError.message);
+ const hub=hubRows.map(x=>({id:"hub-"+x.session_id+"-"+x.viewed_at,session_id:x.session_id?String(x.session_id):null,event_name:"page_view",property:"tacoma-community-hub",page_url:x.page_path,created_at:x.viewed_at,metadata:{source:"hub-page-views"}}));
+ const homeRows=[];let homeError=null;
+ for(let start=0;start<50000;start+=1000){
+  let query=db().from("tn_homepage_views").select("visitor_id,page_path,created_at").order("created_at",{ascending:true}).range(start,start+999);
+  if(since)query=query.gte("created_at",since);
+  const result=await query;
+  if(result.error){homeError=result.error;break}
+  homeRows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
+ }
+ if(homeError)throw new Error("Tacoma Nights homepage history could not be loaded: "+homeError.message);
+ const homePaths=new Set(homeRows.map(x=>pathLabel(x.page_path)));
+ const home=homeRows.map(x=>({id:"tn-home-"+x.visitor_id+"-"+x.created_at,session_id:x.visitor_id?("tn-home-"+String(x.visitor_id)):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?String(x.visitor_id):"",source:"tn-homepage-views"}}));
+ const productionRows=[];let productionError=null;
+ for(let start=0;start<50000;start+=1000){
+  let query=db().from("tn_production_page_views").select("visitor_id,page_path,created_at").order("created_at",{ascending:true}).range(start,start+999);
+  if(since)query=query.gte("created_at",since);
+  const result=await query;
+  if(result.error){productionError=result.error;break}
+  productionRows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
+ }
+ if(productionError)throw new Error("Tacoma Nights production page history could not be loaded: "+productionError.message);
+ const knownTnPaths=new Set(rows.filter(x=>x.property==="tacoma-nights").map(x=>pathLabel(x.page_url)));
+ const prodVisitorSessions=new Map(),production=productionRows.filter(x=>!knownTnPaths.has(pathLabel(x.page_path))&&!homePaths.has(pathLabel(x.page_path))).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(x=>{
+  const visitor=String(x.visitor_id||"").trim(),time=new Date(x.created_at).getTime();let state=prodVisitorSessions.get(visitor);
+  if(!state||time-state.last>30*60*1000){state={last:time,index:(state?.index||0)+1};prodVisitorSessions.set(visitor,state)}else state.last=time;
+  return {id:"tn-prod-"+visitor+"-"+time,session_id:visitor?("tn-prod-"+visitor+"-"+state.index):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:visitor,source:"tn-production-page-views"}};
+ });
  const podcastRows=[];let podcastError=null;
  for(let start=0;start<100000;start+=1000){
   let query=db().from("podcasting_page_view_events").select("visitor_id,session_id,page_path,created_at").order("created_at",{ascending:true}).range(start,start+999);
@@ -59,8 +95,8 @@ async function loadAnalytics(){
  }
  if(podcastError)throw new Error("Podcasting page history could not be loaded: "+podcastError.message);
  const podcast=podcastRows.map(x=>({id:"podcast-"+x.session_id+"-"+x.created_at,session_id:x.session_id?String(x.session_id):null,event_name:"page_view",property:"podcasting",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?String(x.visitor_id):"",source:"podcasting-page-view-events"}}));
- const sharedRows=rows.filter(x=>!(x.property==="company"&&pathLabel(x.page_url).startsWith("/crowrulesentertainment/tacoma-nights")));
- const raw=sharedRows.concat(legacy,podcast),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
+ const sharedRows=rows.filter(x=>!(x.property==="company"&&pathLabel(x.page_url).startsWith("/crowrulesentertainment/tacoma-nights"))&&!(x.property==="tacoma-nights"&&homePaths.has(pathLabel(x.page_url))));
+ const raw=sharedRows.concat(legacy,podcast,hub,home,production),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
  events=raw;
  const sessions=uniqueSessions(views),visitors=uniqueVisitors(views),paths=new Set(views.map(x=>[x.property||"unknown",pathLabel(x.page_url)].join("|")));
  const bySession=new Map();views.forEach(x=>{if(!x.session_id)return;bySession.set(x.session_id,(bySession.get(x.session_id)||0)+1)});
@@ -105,9 +141,9 @@ function renderQuality(raw,views){
  const publicRaw=raw.filter(x=>/^(page_view|pageview)$/i.test(x.event_name||"")&&!isInternalPage(pathLabel(x.page_url)));
  const count=publicRaw.length,dup=Math.max(0,count-views.length),ratio=count?Math.round(dup/count*100):0;
  const noSession=publicRaw.filter(x=>!x.session_id).length;
- const legacy=raw.filter(x=>x.metadata?.source==="legacy-tacoma-nights-page-views").length,podcast=raw.filter(x=>x.metadata?.source==="podcasting-page-view-events").length;
+ const legacy=raw.filter(x=>x.metadata?.source==="legacy-tacoma-nights-page-views").length,podcast=raw.filter(x=>x.metadata?.source==="podcasting-page-view-events").length,hub=raw.filter(x=>x.metadata?.source==="hub-page-views").length,home=raw.filter(x=>x.metadata?.source==="tn-homepage-views").length,production=raw.filter(x=>x.metadata?.source==="tn-production-page-views").length;
  const badge=$("#ccQualityBadge");badge.textContent=ratio>35?"Review needed":"Monitoring";badge.className="pill "+(ratio>35?"warning":"");
- $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Public raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Legacy Tacoma Nights records scanned</span><strong>'+fmt(legacy)+'</strong></div><div class="cc-quality-row"><span>Podcasting native records scanned</span><strong>'+fmt(podcast)+'</strong></div><div class="cc-quality-row"><span>Public events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page repeat filter is applied. Legacy Tacoma Nights sessions are estimated from anonymous visitor IDs and 30-minute inactivity windows. Podcasting uses its native visitor and session IDs. Native Podcasting and legacy Tacoma Nights visitor IDs are source-specific and are not matched to the shared analytics browser ID.</p>';
+ $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Public raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Legacy Tacoma Nights records scanned</span><strong>'+fmt(legacy)+'</strong></div><div class="cc-quality-row"><span>Podcasting native records scanned</span><strong>'+fmt(podcast)+'</strong></div><div class="cc-quality-row"><span>Tacoma Community Hub records scanned</span><strong>'+fmt(hub)+'</strong></div><div class="cc-quality-row"><span>Tacoma Nights homepage records scanned</span><strong>'+fmt(home)+'</strong></div><div class="cc-quality-row"><span>Tacoma Nights extra production records</span><strong>'+fmt(production)+'</strong></div><div class="cc-quality-row"><span>Public events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page repeat filter is applied. Legacy Tacoma Nights sessions are estimated from anonymous visitor IDs and 30-minute inactivity windows. Podcasting uses its native visitor and session IDs. Native Podcasting and legacy Tacoma Nights visitor IDs are source-specific and are not matched to the shared analytics browser ID.</p>';
 }
 async function loadLive(){
  const cutoff=new Date(Date.now()-75*1000).toISOString();
