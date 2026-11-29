@@ -365,13 +365,13 @@ function mount(state){
  if(!bar){
   bar=document.createElement('div');
   bar.className='cr-sitewide';
-  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Close CrowRules navigation" title="Close navigation">✕ CLOSE NAVIGATION</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
+  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Hide universal navigation" title="Hide navigation">− HIDE NAVIGATION</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
   document.body.prepend(bar);
  }
  const nav=bar.querySelector('.cr-sw-nav');
- const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='☰ OPEN NAVIGATION';r.setAttribute('aria-label','Open CrowRules navigation');document.body.appendChild(r)}return r})();
+ const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='☰ SHOW NAVIGATION';r.setAttribute('aria-label','Show CrowRules universal navigation');document.body.appendChild(r)}return r})();
  let navPreference='1';
- try{navPreference=localStorage.getItem('crowrules-sitewide-nav-closed')??'1'}catch(_){}
+ try{navPreference=localStorage.getItem('crowrules-sitewide-nav-closed')??'0'}catch(_){}
  const closed=navPreference!=='0';
  bar.classList.toggle('cr-sw-hidden',closed);document.body.classList.toggle('cr-sw-nav-closed',closed);reopen.style.display=closed?'block':'none';
  reopen.onclick=()=>{try{localStorage.setItem('crowrules-sitewide-nav-closed','0')}catch(_){}bar.classList.remove('cr-sw-hidden');document.body.classList.remove('cr-sw-nav-closed');reopen.style.display='none';bar.querySelector('#cr-sw-close')?.focus();};
