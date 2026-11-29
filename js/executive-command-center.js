@@ -59,7 +59,8 @@ async function loadAnalytics(){
  }
  if(podcastError)throw new Error("Podcasting page history could not be loaded: "+podcastError.message);
  const podcast=podcastRows.map(x=>({id:"podcast-"+x.session_id+"-"+x.created_at,session_id:x.session_id?String(x.session_id):null,event_name:"page_view",property:"podcasting",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?String(x.visitor_id):"",source:"podcasting-page-view-events"}}));
- const raw=rows.concat(legacy,podcast),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
+ const sharedRows=rows.filter(x=>!(x.property==="company"&&pathLabel(x.page_url).startsWith("/crowrulesentertainment/tacoma-nights")));
+ const raw=sharedRows.concat(legacy,podcast),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
  events=raw;
  const sessions=uniqueSessions(views),visitors=uniqueVisitors(views),paths=new Set(views.map(x=>[x.property||"unknown",pathLabel(x.page_url)].join("|")));
  const bySession=new Map();views.forEach(x=>{if(!x.session_id)return;bySession.set(x.session_id,(bySession.get(x.session_id)||0)+1)});
@@ -106,7 +107,7 @@ function renderQuality(raw,views){
  const noSession=publicRaw.filter(x=>!x.session_id).length;
  const legacy=raw.filter(x=>x.metadata?.source==="legacy-tacoma-nights-page-views").length,podcast=raw.filter(x=>x.metadata?.source==="podcasting-page-view-events").length;
  const badge=$("#ccQualityBadge");badge.textContent=ratio>35?"Review needed":"Monitoring";badge.className="pill "+(ratio>35?"warning":"");
- $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Public raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Legacy Tacoma Nights records included</span><strong>'+fmt(legacy)+'</strong></div><div class="cc-quality-row"><span>Podcasting native page records</span><strong>'+fmt(podcast)+'</strong></div><div class="cc-quality-row"><span>Public events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page repeat filter is applied. Legacy Tacoma Nights sessions are estimated from anonymous visitor IDs and 30-minute inactivity windows. Podcasting uses its native visitor and session IDs. Anonymous IDs are not linked across independent trackers.</p>';
+ $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Public raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Legacy Tacoma Nights records scanned</span><strong>'+fmt(legacy)+'</strong></div><div class="cc-quality-row"><span>Podcasting native records scanned</span><strong>'+fmt(podcast)+'</strong></div><div class="cc-quality-row"><span>Public events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page repeat filter is applied. Legacy Tacoma Nights sessions are estimated from anonymous visitor IDs and 30-minute inactivity windows. Podcasting uses its native visitor and session IDs. Anonymous IDs are not linked across independent trackers.</p>';
 }
 async function loadLive(){
  const cutoff=new Date(Date.now()-75*1000).toISOString();
