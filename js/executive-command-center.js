@@ -24,9 +24,13 @@ function pathLabel(p){try{return decodeURIComponent(String(p||"/").split("?")[0]
 async function loadAnalytics(){
  const days=Number($("#ccRange")?.value||7);lastRange=days;
  const since=new Date(Date.now()-days*86400000).toISOString();
- const {data,error}=await db().from("analytics_events").select("session_id,property,page_url,event_name,created_at,metadata").gte("created_at",since).order("created_at",{ascending:false}).limit(10000);
- if(error)throw error;
- events=data||[];
+ const rows=[];let error=null;
+ for(let start=0;start<50000;start+=1000){
+  const result=await db().from("analytics_events").select("session_id,property,page_url,event_name,created_at,metadata").gte("created_at",since).order("created_at",{ascending:false}).range(start,start+999);
+  if(result.error){error=result.error;break}
+  rows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
+ }
+ if(error)throw error;events=rows;
  const views=dedupeViews(events),sessions=uniqueSessions(events);
  const paths=new Set(views.map(x=>pathLabel(x.page_url)));
  const bySession=new Map();views.forEach(x=>{const k=x.session_id||"unknown";bySession.set(k,(bySession.get(k)||0)+1)});
@@ -119,7 +123,7 @@ async function refreshAll(){
 function activate(name){
  if(!db())return;
  const task={analytics:loadAnalytics,live:loadLive,divisions:loadDivisions,roadmap:()=>Promise.all([loadDivisions(),loadRoadmap()]),systems:loadSystems}[name];
- if(task)task().catch(e=>notify("Could not load "+name+": "+e.message,true));
+ if(name==="roadmap")loadDivisions().then(loadRoadmap).catch(e=>notify("Could not load roadmap: "+e.message,true));else if(task)task().catch(e=>notify("Could not load "+name+": "+e.message,true));
 }
 function init(){
  window.addEventListener("crowrules-admin-ready",()=>{ctx=window.CrowRulesAdminContext;refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(ctx&&document.visibilityState==="visible"){loadLive().catch(()=>{})}},20000)});
