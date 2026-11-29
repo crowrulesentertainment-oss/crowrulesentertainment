@@ -299,14 +299,28 @@ function localDateTimeValue(d=new Date()){const offset=d.getTimezoneOffset()*600
 function setHealth(id,textId,ok,text){const dot=$(id),label=$(textId);if(dot)dot.classList.toggle("warning",!ok);if(label)label.textContent=text}
 async function loadDashboard(){
  const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-5*60000).toISOString();
- const [analytics,events,realtime,activityRows,announcements]=await Promise.all([
+ const [analytics,events,realtime,activityRows,announcements,podcastShows,podcastEpisodes,tacomaEpisodes,backDeckEpisodes,backDeckBroadcasts,backDeckSchedule]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
   client().from("analytics_events").select("session_id,property,page_url,event_name,created_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).order("created_at",{ascending:true}).limit(5000),
   client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
   client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
-  client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30)
+  client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30),
+  client().from("podcasts").select("id,status"),
+  client().from("podcast_episodes").select("id,is_published"),
+  client().from("tn_production_episodes").select("id,status"),
+  client().from("back_deck_episodes").select("id,is_published"),
+  client().from("back_deck_live_broadcasts").select("id,status,title,updated_at"),
+  client().from("back_deck_broadcast_schedule").select("id,status,starts_at").gte("starts_at",new Date().toISOString())
  ]);
  dashboardAnalytics=analytics.data||[];dashboardEvents=events.data||[];dashboardRealtime=realtime.data||[];dashboardActivityRows=activityRows.data||[];dashboardAnnouncements=announcements.data||[];
+ dashboardOperations={
+  podcastShows:{rows:podcastShows.data||[],error:podcastShows.error},
+  podcastEpisodes:{rows:podcastEpisodes.data||[],error:podcastEpisodes.error},
+  tacomaEpisodes:{rows:tacomaEpisodes.data||[],error:tacomaEpisodes.error},
+  backDeckEpisodes:{rows:backDeckEpisodes.data||[],error:backDeckEpisodes.error},
+  backDeckBroadcasts:{rows:backDeckBroadcasts.data||[],error:backDeckBroadcasts.error},
+  backDeckSchedule:{rows:backDeckSchedule.data||[],error:backDeckSchedule.error}
+ };
  setHealth("#healthAnalyticsDot","#healthAnalyticsText",!analytics.error&&!events.error,(analytics.error||events.error)?"Analytics unavailable":dashboardAnalytics.length?"Connected · daily rollups available":dashboardEvents.length?"Connected · event tracking fallback":"Connected · awaiting traffic");
  setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
@@ -338,6 +352,19 @@ function renderDashboard(){
  const divisionDefs=[["Podcasting","podcasting"],["Tacoma Nights","tacoma-nights"],["Back Deck Live","back-deck-live"],["CrowRules Productions","productions"],["Company website","company"]];
  const divisionRows=divisionDefs.map(([label,key])=>{const rows=dashboardEvents.filter(x=>String(x.property||"").toLowerCase()===key);const sessions=new Set(rows.map(x=>x.session_id).filter(Boolean)).size;const views=rows.filter(x=>/view|page/i.test(x.event_name||"")).length;const latest=rows.reduce((v,x)=>!v||x.created_at>v?x.created_at:v,null);return {label,key,sessions,views,latest}});
  $("#companyDivisionStats").innerHTML=divisionRows.map(x=>'<div class="division-stat"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.latest?("Latest activity "+date(x.latest)):"Waiting for first event")+'</small></div><div class="division-stat-numbers"><strong>'+x.sessions.toLocaleString()+'</strong><small>sessions</small><strong>'+x.views.toLocaleString()+'</strong><small>views</small></div></div>').join("");
+
+ const ops=dashboardOperations||{};
+ const count=(key)=>ops[key]&&!ops[key].error?ops[key].rows.length:null;
+ const published=(key,field)=>ops[key]&&!ops[key].error?ops[key].rows.filter(x=>x[field]===true).length:null;
+ const activeCount=(key,valid)=>ops[key]&&!ops[key].error?ops[key].rows.filter(x=>valid.includes(String(x.status||"").toLowerCase())).length:null;
+ const bdViews=dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live"&&/view|page/i.test(x.event_name||"")).length;
+ const bdSessions=new Set(dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live").map(x=>x.session_id).filter(Boolean)).size;
+ const opCards=[
+  {name:"Podcasting",metrics:[["Shows",count("podcastShows")],["Episodes",count("podcastEpisodes")],["Published episodes",published("podcastEpisodes","is_published")]],note:"Creator podcast catalog"},
+  {name:"Tacoma Nights",metrics:[["Production episodes",count("tacomaEpisodes")],["Completed / published",activeCount("tacomaEpisodes",["published","complete","completed"])],["In progress",activeCount("tacomaEpisodes",["planning","planned","in_progress","recording","editing"]) ]],note:"Production pipeline"},
+  {name:"Back Deck Live",metrics:[["Published episodes",published("backDeckEpisodes","is_published")],["Live broadcasts",activeCount("backDeckBroadcasts",["live","active"])],["Upcoming broadcasts",count("backDeckSchedule")],["30-day views",bdViews],["30-day sessions",bdSessions]],note:"Broadcast and audience activity"}
+ ];
+ $("#companyOperationalStats").innerHTML=opCards.map(card=>'<section class="operational-card"><h3>'+esc(card.name)+'</h3><div class="operational-metrics">'+card.metrics.map(([label,value])=>'<div><strong>'+(value===null?"—":Number(value).toLocaleString())+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><small class="operational-note">'+esc(card.note)+'</small></section>').join("");
  const max=Math.max(1,...days.map(x=>x.value));
  $("#dashboardTraffic").innerHTML=days.map(x=>'<div class="traffic-bar"><span>'+esc(x.label)+'</span><i><b style="width:'+Math.max(x.value?2:0,x.value/max*100)+'%"></b></i><strong>'+x.value.toLocaleString()+'</strong></div>').join("")||'<div class="empty">No traffic data recorded yet.</div>';
  const freshest=dashboardAnalytics.length?dashboardAnalytics.reduce((a,b)=>a.day>b.day?a:b).day:dashboardEvents.length?dashboardEvents[dashboardEvents.length-1].created_at.slice(0,10):null;$("#trafficFreshness").textContent=(dashboardAnalytics.length?"Latest rollup: ":"Latest event: ")+(freshest||"No data");
