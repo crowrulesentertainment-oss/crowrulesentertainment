@@ -152,8 +152,8 @@ function downloadCsv(filename,rows){
 }
 function exportAnalytics(){
  const groups=new Map();
- dedupeViews(events).filter(x=>!isInternalPage(pathLabel(x.page_url))).forEach(x=>{const key=[x.property||"unknown",pathLabel(x.page_url)].join("|");if(!groups.has(key))groups.set(key,{division:DIVISION_LABELS[x.property]||x.property||"Unknown",page_path:pathLabel(x.page_url),deduplicated_page_views:0,unique_sessions:new Set(),anonymous_visitor_ids:new Set()});const g=groups.get(key);g.deduplicated_page_views++;if(x.session_id)g.unique_sessions.add(x.session_id)});
- const rows=[...groups.values()].map(x=>({division:x.division,page_path:x.page_path,deduplicated_page_views:x.deduplicated_page_views,unique_sessions:x.unique_sessions.size,period_days:lastRange}));
+ dedupeViews(events).filter(x=>!isInternalPage(pathLabel(x.page_url))).forEach(x=>{const key=[x.property||"unknown",pathLabel(x.page_url)].join("|");if(!groups.has(key))groups.set(key,{division:DIVISION_LABELS[x.property]||x.property||"Unknown",page_path:pathLabel(x.page_url),deduplicated_page_views:0,unique_sessions:new Set(),anonymous_visitor_ids:new Set()});const g=groups.get(key);g.deduplicated_page_views++;if(x.session_id)g.unique_sessions.add(x.session_id);if(x.metadata?.visitor_id)g.anonymous_visitor_ids.add(x.metadata.visitor_id)});
+ const rows=[...groups.values()].map(x=>({division:x.division,page_path:x.page_path,deduplicated_page_views:x.deduplicated_page_views,unique_sessions:x.unique_sessions.size,anonymous_visitor_ids:x.anonymous_visitor_ids.size,period_days:lastRange}));
  downloadCsv("crowrules-audience-"+lastRange+(lastRange==="all"?"":"-days")+".csv",rows);
 }
 function exportRoadmap(){downloadCsv("crowrules-company-roadmap.csv",roadmap.map(x=>({title:x.title,division:divisions.find(d=>d.id===x.division_id)?.name||"Company-wide",stage:x.stage,status:x.status,priority:x.priority,due_date:x.due_date||"",description:x.description||""})))}
