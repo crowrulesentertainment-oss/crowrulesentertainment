@@ -452,6 +452,8 @@ function initNetworkVisitorCounter(db){
   node.setAttribute('aria-label',title);
  };
  const heartbeat=async()=>{
+  let optedOut=false;try{optedOut=localStorage.getItem('cr_analytics_opt_out')==='1'}catch(_){}
+  if(optedOut){setLabel('TRACKING OFF','This browser has opted out of company analytics and live presence.');return;}
   if(heartbeatBusy||document.visibilityState==='hidden')return;
   heartbeatBusy=true;
   try{
