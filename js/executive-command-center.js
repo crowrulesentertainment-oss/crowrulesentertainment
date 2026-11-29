@@ -31,11 +31,11 @@ async function loadAnalytics(){
   rows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
  }
  if(error)throw error;events=rows;
- const views=dedupeViews(events),sessions=uniqueSessions(events);
+ const views=dedupeViews(events),sessions=uniqueSessions(views);
  const paths=new Set(views.map(x=>pathLabel(x.page_url)));
  const bySession=new Map();views.forEach(x=>{const k=x.session_id||"unknown";bySession.set(k,(bySession.get(k)||0)+1)});
- const returning=[...bySession.values()].filter(n=>n>1).length;
- setStatus("#ccSessions",fmt(sessions));setStatus("#ccViews",fmt(views.length));setStatus("#ccReturning",fmt(returning));setStatus("#ccPages",fmt(paths.size));
+ const multiPage=[...bySession.values()].filter(n=>n>1).length;
+ setStatus("#ccSessions",fmt(sessions));setStatus("#ccViews",fmt(views.length));setStatus("#ccReturning",fmt(multiPage));setStatus("#ccPages",fmt(paths.size));
  renderTraffic(views,days);renderPopular(views);renderDivisionTraffic(views);renderQuality(events,views);
 }
 function renderTraffic(rows,days){
