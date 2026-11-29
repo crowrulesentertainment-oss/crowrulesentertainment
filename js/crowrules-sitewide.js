@@ -586,7 +586,10 @@ async function boot(){
   Object.assign(window.CrowRulesAuth,{client:db,session,user,ready:Promise.resolve(db)});
   if(!window.__CRUniversalNotificationsLoader){
    window.__CRUniversalNotificationsLoader=true;
-   if(!document.querySelector('script[src*="crowrules-notifications.js"]')){
+   const existingNotificationScript=document.querySelector('script[src*="crowrules-notifications.js"]');
+   if(existingNotificationScript){
+    if(!existingNotificationScript.src.includes('v=5'))existingNotificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=5';
+   }else{
     const notificationScript=document.createElement('script');
     notificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=5';
     notificationScript.defer=true;
