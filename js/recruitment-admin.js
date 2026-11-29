@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -31,7 +31,7 @@ async function loadAll(){
  await loadVisionVideo();
  await loadVisionStudio();
 }
-function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true))}
+function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true));loadDashboard().catch(e=>notify("Dashboard: "+e.message,true))}
 function renderMetrics(){
  $("#metricTotal").textContent=applications.length;
  $("#metricNew").textContent=applications.filter(a=>a.status==="new").length;
@@ -294,6 +294,74 @@ async function loadVisionLeads(){
 async function deleteVisionLead(id){if(!window.confirm("Permanently delete this Vision inquiry?"))return;const {error}=await client().from("crowrules_vision_leads").delete().eq("id",id);if(error){notify("Could not delete inquiry: "+error.message,true);return}notify("Vision inquiry deleted.");await loadVisionLeads()}
 
 
+
+function localDateTimeValue(d=new Date()){const offset=d.getTimezoneOffset()*60000;return new Date(d.getTime()-offset).toISOString().slice(0,16)}
+function setHealth(id,textId,ok,text){const dot=$(id),label=$(textId);if(dot)dot.classList.toggle("warning",!ok);if(label)label.textContent=text}
+async function loadDashboard(){
+ const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-5*60000).toISOString();
+ const [analytics,realtime,activityRows,announcements]=await Promise.all([
+  client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
+  client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
+  client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
+  client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30)
+ ]);
+ dashboardAnalytics=analytics.data||[];dashboardRealtime=realtime.data||[];dashboardActivityRows=activityRows.data||[];dashboardAnnouncements=announcements.data||[];
+ setHealth("#healthAnalyticsDot","#healthAnalyticsText",!analytics.error,analytics.error?"Analytics unavailable":dashboardAnalytics.length?"Connected · rollups available":"Connected · awaiting traffic");
+ setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
+ setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
+ renderDashboard();
+}
+function renderDashboard(){
+ const cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+ const last7=dashboardAnalytics.filter(x=>x.day>=cutoff);
+ const visitors=last7.reduce((n,x)=>n+Number(x.visitors||0),0),views=last7.reduce((n,x)=>n+Number(x.page_views||0),0);
+ $("#dashVisitors").textContent=visitors.toLocaleString();$("#dashPageViews").textContent=views.toLocaleString();$("#dashLiveVisitors").textContent=dashboardRealtime.length.toLocaleString();
+ $("#dashVisitorsNote").textContent=new Set(last7.map(x=>x.property).filter(Boolean)).size+" tracked properties";
+ $("#dashPending").textContent=applications.filter(a=>a.status==="new").length.toLocaleString();
+ const active=team.filter(m=>m.status==="active"),staff=team.filter(m=>(m.member_type||"staff")==="staff"),vols=team.filter(m=>m.member_type==="volunteer");
+ $("#dashInterviews").textContent=interviews.filter(i=>i.status==="scheduled"&&new Date(i.scheduled_at)>=new Date()).length;
+ $("#dashPositions").textContent=positions.filter(p=>p.is_active).length;
+ $("#dashStaff").textContent=staff.length;$("#dashVolunteers").textContent=vols.length;$("#dashActivePeople").textContent=active.length;$("#dashAssignments").textContent=assignments.filter(a=>a.status==="active"||a.status==="in_progress").length;
+ const statuses=[["New","new"],["Reviewing","reviewing"],["In conversation","intro_requested","conversation_scheduled","follow_up"],["Future pipeline","funding_pipeline"]];
+ $("#dashboardPipeline").innerHTML=statuses.map(([label,...keys])=>{const n=applications.filter(a=>keys.includes(a.status)).length;return '<div class="pipeline-row"><span>'+esc(label)+'</span><strong>'+n+'</strong><i><b style="width:'+Math.min(100,applications.length?n/applications.length*100:0)+'%"></b></i></div>'}).join("");
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);const rows=dashboardAnalytics.filter(x=>x.day===key);days.push({key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),value:rows.reduce((n,x)=>n+Number(x.visitors||0),0)})}
+ const max=Math.max(1,...days.map(x=>x.value));
+ $("#dashboardTraffic").innerHTML=days.map(x=>'<div class="traffic-bar"><span>'+esc(x.label)+'</span><i><b style="width:'+Math.max(x.value?2:0,x.value/max*100)+'%"></b></i><strong>'+x.value.toLocaleString()+'</strong></div>').join("")||'<div class="empty">No traffic data recorded yet.</div>';
+ const freshest=dashboardAnalytics.length?dashboardAnalytics.reduce((a,b)=>a.day>b.day?a:b).day:null;$("#trafficFreshness").textContent="Latest rollup: "+(freshest||"No daily data");
+ $("#dashboardPeopleActivity").innerHTML=active.slice().sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at)).slice(0,4).map(m=>'<div class="compact-item"><span class="mini-avatar">'+esc(initials(m.full_name))+'</span><span class="item-main"><strong>'+esc(m.full_name)+'</strong><small>'+esc(m.title)+' · '+esc(m.member_type||"staff")+'</small></span><span class="pill">Active</span></div>').join("")||'<div class="empty">No active people records yet.</div>';
+ renderDashboardAnnouncements();renderDashboardActivity();
+}
+function renderDashboardAnnouncements(){
+ $("#announcementCount").textContent=dashboardAnnouncements.length+" records";
+ $("#dashboardAnnouncements").innerHTML=dashboardAnnouncements.slice(0,8).map(a=>'<article class="list-card"><div class="list-card-head"><strong>'+esc(a.title)+'</strong><span class="pill '+(a.is_active?"completed":"")+'">'+(a.is_active?"Active":"Draft")+'</span></div><small>'+esc(a.division||"company")+" · "+date(a.starts_at)+'</small><p>'+esc(a.body)+'</p><div class="inline-actions"><button class="btn btn-outline btn-small" data-ann-edit="'+esc(a.id)+'">Edit</button><button class="text-button" data-ann-delete="'+esc(a.id)+'">Delete</button></div></article>').join("")||'<div class="empty">No company announcements yet.</div>';
+ $("[data-ann-edit]").forEach(b=>b.addEventListener("click",()=>editAnnouncement(b.dataset.annEdit)));
+ $("[data-ann-delete]").forEach(b=>b.addEventListener("click",()=>deleteAnnouncement(b.dataset.annDelete)));
+}
+function renderDashboardActivity(){
+ const events=[];
+ dashboardActivityRows.forEach(x=>events.push({at:x.created_at,title:x.title||x.event_type||"Company activity",detail:x.description||x.source||"System activity",kind:x.source||"System"}));
+ applications.slice(0,12).forEach(x=>events.push({at:x.created_at,title:"New recruitment interest: "+x.name,detail:x.role_title||"General interest",kind:"Recruitment"}));
+ interviews.slice(0,12).forEach(x=>events.push({at:x.created_at,title:"Conversation "+(x.status||"updated"),detail:applications.find(a=>a.id===x.application_id)?.name||"Applicant",kind:"Interviews"}));
+ team.slice(0,12).forEach(x=>events.push({at:x.updated_at||x.created_at,title:"People record: "+x.full_name,detail:(x.member_type||"staff")+" · "+(x.status||"planned"),kind:"People"}));
+ assignments.slice(0,12).forEach(x=>events.push({at:x.updated_at||x.created_at,title:"Assignment plan: "+x.title,detail:x.status||"planned",kind:"Operations"}));
+ events.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0));
+ $("#dashboardActivity").innerHTML=events.slice(0,18).map(x=>'<div class="activity-item"><span class="activity-mark"></span><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.detail)+'</p><small>'+esc(x.kind)+' · '+date(x.at)+'</small></div></div>').join("")||'<div class="empty">Company activity will appear here as records are created and updated.</div>';
+}
+function editAnnouncement(id){
+ const a=dashboardAnnouncements.find(x=>x.id===id);if(!a)return;editingAnnouncementId=id;const f=$("#announcementForm");
+ f.elements.id.value=id;f.elements.title.value=a.title||"";f.elements.body.value=a.body||"";f.elements.division.value=a.division||"company";f.elements.priority.value=String(a.priority??0);f.elements.starts_at.value=a.starts_at?localDateTimeValue(new Date(a.starts_at)):"";f.elements.ends_at.value=a.ends_at?localDateTimeValue(new Date(a.ends_at)):"";f.elements.target_url.value=a.target_url||"";f.elements.is_featured.checked=!!a.is_featured;f.elements.is_active.checked=!!a.is_active;
+ $("#announcementSave").textContent="Save announcement";$("#announcementCancel").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function resetAnnouncementForm(){editingAnnouncementId=null;const f=$("#announcementForm");f.reset();f.elements.id.value="";f.elements.starts_at.value=localDateTimeValue();f.elements.is_active.checked=true;$("#announcementSave").textContent="Publish announcement";$("#announcementCancel").classList.add("hidden");$("#announcementStatus").textContent=""}
+async function saveAnnouncement(e){
+ e.preventDefault();const f=e.currentTarget,v=formObject(f),status=$("#announcementStatus");setBusy(f,true);
+ const payload={title:v.title.trim(),body:v.body.trim(),division:v.division,priority:Number(v.priority)||0,starts_at:new Date(v.starts_at).toISOString(),ends_at:v.ends_at?new Date(v.ends_at).toISOString():null,target_url:v.target_url||null,is_featured:isChecked(f,"is_featured"),is_active:isChecked(f,"is_active"),updated_at:new Date().toISOString()};
+ const result=editingAnnouncementId?await client().from("crowrules_universe_announcements").update(payload).eq("id",editingAnnouncementId):await client().from("crowrules_universe_announcements").insert({...payload,created_by:currentUser.id});
+ setBusy(f,false);if(result.error){status.textContent="Could not save announcement: "+result.error.message;return}
+ status.textContent="Announcement saved.";notify("Company announcement saved.");resetAnnouncementForm();await loadDashboard();
+}
+async function deleteAnnouncement(id){if(!confirm("Permanently delete this company announcement?"))return;const {error}=await client().from("crowrules_universe_announcements").delete().eq("id",id);if(error){notify("Could not delete announcement: "+error.message,true);return}notify("Announcement deleted.");await loadDashboard()}
+
 function renderPeople(){
  const q=($("#peopleSearch")?.value||"").trim().toLowerCase(),type=$("#peopleTypeFilter")?.value||"",status=$("#peopleStatusFilter")?.value||"";
  const rows=team.filter(m=>(!type||(m.member_type||"staff")===type)&&(!status||m.status===status)&&(!q||[m.full_name,m.title,m.department,m.division,m.bio].join(" ").toLowerCase().includes(q)));
@@ -330,7 +398,7 @@ async function saveSitewide(e){
 async function deleteSitewide(id){if(!confirm("Delete this sitewide content record? This cannot be undone."))return;const {error}=await client().from("crowrules_sitewide_content").delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Sitewide content record deleted.");await loadSitewide()}
 
 function wireForms(){
- $("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
+ $("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
  $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
