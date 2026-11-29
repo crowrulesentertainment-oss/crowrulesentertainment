@@ -470,6 +470,7 @@ function setUniversalNoticeForm(row){
  f.elements.title.value=content.title||"";
  f.elements.message.value=content.message||"";
  f.elements.severity.value=["info","warning","important"].includes(content.severity)?content.severity:"info";
+ f.elements.publishTarget.value=["banner","inbox","both"].includes(content.publishTarget)?content.publishTarget:"banner";
  f.elements.actionLabel.value=content.actionLabel||"";
  f.elements.actionUrl.value=content.actionUrl||"";
  f.elements.startAt.value=toLocalInput(content.startAt);
@@ -502,7 +503,7 @@ async function saveUniversalNotice(e){
  if(lookupError){setBusy(f,false);status.textContent="Could not load existing notification: "+lookupError.message;return}
  const content={
   type:"universal_notification",enabled:isChecked(f,"enabled"),status:isChecked(f,"is_published")?"published":"draft",
-  scope:"all_crowrules_websites",display:"sitewide_banner",position:"top",
+  scope:"all_crowrules_websites",publishTarget:v.publishTarget||"banner",display:(v.publishTarget||"banner")==="inbox"?"notification_inbox":"sitewide_banner",position:"top",
   dismissible:isChecked(f,"dismissible"),rememberDismissal:isChecked(f,"rememberDismissal"),
   startAt:v.startAt?new Date(v.startAt).toISOString():null,endAt:v.endAt?new Date(v.endAt).toISOString():null,
   severity:v.severity||"info",title,message,actionLabel,actionUrl,
@@ -514,7 +515,12 @@ async function saveUniversalNotice(e){
   : await client().from("crowrules_sitewide_content").insert({...patch,page_key:"universal-notification"});
  setBusy(f,false);
  if(result.error){status.textContent="Save failed: "+result.error.message;return}
- status.textContent="Universal notification settings saved.";
+ const inboxEnabled=isChecked(f,"enabled")&&isChecked(f,"is_published")&&["inbox","both"].includes(v.publishTarget||"banner");
+ const priority=({info:35,warning:65,important:85})[v.severity||"info"]||50;
+ const broadcast={source_key:"admin-universal-notice",title:title||"CrowRules Announcement",body:message||"A CrowRules network update is available.",severity:v.severity||"info",priority,division:"CrowRules Network",action_url:actionUrl||null,is_published:inboxEnabled,starts_at:v.startAt?new Date(v.startAt).toISOString():null,ends_at:v.endAt?new Date(v.endAt).toISOString():null,created_by:currentUser.id,updated_at:new Date().toISOString()};
+ const {error:broadcastError}=await client().from("crowrules_notification_broadcasts").upsert(broadcast,{onConflict:"source_key"});
+ if(broadcastError){status.textContent="Settings saved, but inbox publishing failed: "+broadcastError.message;return}
+ status.textContent=inboxEnabled?"Universal notification saved and published to the inbox.":(isChecked(f,"is_published")&&isChecked(f,"enabled")?"Universal banner published.":"Universal notification settings saved.");
  notify(isChecked(f,"is_published")&&isChecked(f,"enabled")?"Universal notification published and enabled.":"Universal notification settings saved.");
  await loadSitewide();await loadUniversalNotice();
 }
@@ -527,7 +533,9 @@ async function disableUniversalNotice(){
  const content={...(row.content||{}),enabled:false,status:"draft"};
  const {error}=await client().from("crowrules_sitewide_content").update({content,is_published:false,updated_at:new Date().toISOString(),updated_by:currentUser.id}).eq("id",row.id);
  if(error){status.textContent="Could not disable notification: "+error.message;return}
- status.textContent="Notification disabled and unpublished.";
+ const {error:broadcastError}=await client().from("crowrules_notification_broadcasts").update({is_published:false,updated_at:new Date().toISOString()}).eq("source_key","admin-universal-notice");
+ if(broadcastError){status.textContent="Banner disabled, but inbox unpublish failed: "+broadcastError.message;return}
+ status.textContent="Notification disabled and unpublished across the network.";
  notify("Universal notification disabled and unpublished.");await loadSitewide();await loadUniversalNotice();
 }
 async function loadSitewide(){
