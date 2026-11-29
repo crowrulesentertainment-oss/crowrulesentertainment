@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
-const dt=v=>v?new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(v)):"—";
+const dt=v=>v?new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(v)):"—";
 const dayKey=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));
 const statusLabel=v=>String(v||"planned").replaceAll("_"," ");
 let ctx=null,events=[],live=[],divisions=[],roadmap=[],timer=null,editingRoadmapId=null,lastRange=7;
@@ -91,11 +91,12 @@ function renderDivisionTraffic(rows){
  $("#ccDivisionTraffic").innerHTML=data.map(([k,v])=>'<div class="cc-rank-row"><span><strong>'+esc(DIVISION_LABELS[k]||k)+'</strong><small style="display:block;color:var(--muted)">'+fmt(v.views)+' deduplicated views</small></span><div class="cc-track"><b style="width:'+Math.max(v.sessions.size?2:0,v.sessions.size/max*100)+'%"></b></div><span class="cc-rank-value">'+fmt(v.sessions.size)+' sessions</span></div>').join("")||'<div class="empty">No division events found.</div>';
 }
 function renderQuality(raw,views){
- const count=raw.filter(x=>/^(page_view|pageview)$/i.test(x.event_name||"")).length;
- const dup=Math.max(0,count-views.length),ratio=count?Math.round(dup/count*100):0;
- const noSession=raw.filter(x=>!x.session_id).length;
+ const publicRaw=raw.filter(x=>/^(page_view|pageview)$/i.test(x.event_name||"")&&!isInternalPage(pathLabel(x.page_url)));
+ const count=publicRaw.length,dup=Math.max(0,count-views.length),ratio=count?Math.round(dup/count*100):0;
+ const noSession=publicRaw.filter(x=>!x.session_id).length;
+ const legacy=raw.filter(x=>x.metadata?.source==="legacy-tacoma-nights-page-views").length;
  const badge=$("#ccQualityBadge");badge.textContent=ratio>35?"Review needed":"Monitoring";badge.className="pill "+(ratio>35?"warning":"");
- $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page deduplication is applied to reporting. Historical events cannot reliably distinguish real reloads from tracking retries.</p>';
+ $("#ccQuality").innerHTML='<div class="cc-quality-row"><span>Public raw page-view events</span><strong>'+fmt(count)+'</strong></div><div class="cc-quality-row"><span>Collapsed rapid repeats</span><strong>'+fmt(dup)+' ('+ratio+'%)</strong></div><div class="cc-quality-row"><span>Legacy Tacoma Nights records included</span><strong>'+fmt(legacy)+'</strong></div><div class="cc-quality-row"><span>Public events missing session IDs</span><strong>'+fmt(noSession)+'</strong></div><div class="cc-quality-row"><span>Daily rollups</span><strong>Not used for visitor totals</strong></div><p class="muted small">A 30-second same-session/same-page repeat filter is applied. Legacy Tacoma Nights sessions are estimated from anonymous visitor IDs and 30-minute inactivity windows. Older records without visitor IDs cannot be counted as unique people.</p>';
 }
 async function loadLive(){
  const cutoff=new Date(Date.now()-75*1000).toISOString();
