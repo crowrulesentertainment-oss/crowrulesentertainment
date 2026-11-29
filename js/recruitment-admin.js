@@ -301,6 +301,7 @@ async function loadDashboard(){
  const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-5*60000).toISOString();
  const [analytics,events,realtime,activityRows,announcements]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
+  client().from("analytics_events").select("session_id,property,page_url,event_name,created_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).order("created_at",{ascending:true}).limit(5000),
   client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
   client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
   client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30)
@@ -312,9 +313,10 @@ async function loadDashboard(){
  renderDashboard();
 }
 function renderDashboard(){
- const cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
- const last7=dashboardAnalytics.filter(x=>x.day>=cutoff);
- const visitors=last7.reduce((n,x)=>n+Number(x.visitors||0),0),views=last7.reduce((n,x)=>n+Number(x.page_views||0),0);
+ const cutoff=new Date(Date.now()-7*86400000).toISOString(),cutoffDay=cutoff.slice(0,10);
+ const last7=dashboardAnalytics.filter(x=>x.day>=cutoffDay),recentEvents=dashboardEvents.filter(x=>x.created_at>=cutoff);
+ const visitors=last7.length?last7.reduce((n,x)=>n+Number(x.visitors||0),0):new Set(recentEvents.map(x=>x.session_id).filter(Boolean)).size;
+ const views=last7.length?last7.reduce((n,x)=>n+Number(x.page_views||0),0):recentEvents.filter(x=>/view|page/i.test(x.event_name||"")).length;
  $("#dashVisitors").textContent=visitors.toLocaleString();$("#dashPageViews").textContent=views.toLocaleString();$("#dashLiveVisitors").textContent=dashboardRealtime.length.toLocaleString();
  $("#dashVisitorsNote").textContent=new Set((last7.length?last7:recentEvents).map(x=>x.property).filter(Boolean)).size+" tracked properties";
  $("#dashPending").textContent=applications.filter(a=>a.status==="new").length.toLocaleString();
