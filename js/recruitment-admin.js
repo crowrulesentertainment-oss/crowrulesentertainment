@@ -306,7 +306,7 @@ async function deleteVisionLead(id){if(!window.confirm("Permanently delete this 
 function localDateTimeValue(d=new Date()){const offset=d.getTimezoneOffset()*60000;return new Date(d.getTime()-offset).toISOString().slice(0,16)}
 function setHealth(id,textId,ok,text){const dot=$(id),label=$(textId);if(dot)dot.classList.toggle("warning",!ok);if(label)label.textContent=text}
 async function loadDashboard(){
- const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-5*60000).toISOString();
+ const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-75*1000).toISOString();
  const [analytics,events,realtime,activityRows,announcements,podcastShows,podcastEpisodes,tacomaEpisodes,backDeckEpisodes,backDeckBroadcasts,backDeckSchedule]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
   client().from("analytics_events").select("session_id,property,page_url,event_name,created_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).order("created_at",{ascending:true}).limit(5000),
@@ -383,13 +383,22 @@ function resetCalendarForm(){const f=$("#companyCalendarForm");if(!f)return;f.re
 function editCalendarEvent(id){const e=companyCalendarEvents.find(x=>x.id===id);if(!e)return;const f=$("#companyCalendarForm");editingCalendarId=id;f.elements.title.value=e.title;f.elements.division.value=e.division;f.elements.event_type.value=e.event_type;f.elements.starts_at.value=localDateTime(e.starts_at);f.elements.ends_at.value=localDateTime(e.ends_at);f.elements.location.value=e.location||"";f.elements.notes.value=e.notes||"";f.querySelectorAll('[name="reminder_offsets"]').forEach(c=>c.checked=(e.reminder_offsets_minutes||[1440,60,15]).includes(Number(c.value)));$("#calendarFormTitle").textContent="Edit calendar event";$("#calendarCancelEdit").classList.remove("hidden");f.scrollIntoView({behavior:"smooth",block:"center"})}
 async function saveCalendarEvent(e){e.preventDefault();const f=e.currentTarget,v=formObject(f),start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;if(end&&end<start){notify("The event end must be after its start.",true);return}const payload={title:v.title.trim(),division:v.division,event_type:v.event_type,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,location:v.location||null,notes:v.notes||null,reminder_offsets_minutes:Array.from(f.querySelectorAll('[name="reminder_offsets"]:checked')).map(c=>Number(c.value)),updated_at:new Date().toISOString()};const result=editingCalendarId?await client().from("company_calendar_events").update(payload).eq("id",editingCalendarId):await client().from("company_calendar_events").insert({...payload,created_by:currentUser.id});if(result.error){notify("Could not save calendar event: "+result.error.message,true);return}const wasEditing=!!editingCalendarId;resetCalendarForm();notify(wasEditing?"Calendar event updated.":"Calendar event added.");await loadCalendar()}
 async function deleteCalendarEvent(id){if(!confirm("Delete this company calendar event?"))return;const {error}=await client().from("company_calendar_events").delete().eq("id",id);if(error){notify("Could not delete event: "+error.message,true);return}notify("Calendar event deleted.");await loadCalendar()}
+function dedupeCompanyPageViews(rows){
+ const seen=new Map(),out=[];
+ rows.filter(x=>/^(page_view|pageview)$/i.test(x.event_name||"")).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).forEach(x=>{
+  const key=[x.session_id||"no-session",x.property||"",x.page_url||"/"].join("|"),t=new Date(x.created_at).getTime(),prior=seen.get(key);
+  if(prior==null||t-prior>30000){out.push(x);seen.set(key,t)}
+ });
+ return out;
+}
 function renderDashboard(){
  const cutoff=new Date(Date.now()-7*86400000).toISOString(),cutoffDay=cutoff.slice(0,10);
- const last7=dashboardAnalytics.filter(x=>x.day>=cutoffDay),recentEvents=dashboardEvents.filter(x=>x.created_at>=cutoff);
- const visitors=last7.length?last7.reduce((n,x)=>n+Number(x.visitors||0),0):new Set(recentEvents.map(x=>x.session_id).filter(Boolean)).size;
- const views=last7.length?last7.reduce((n,x)=>n+Number(x.page_views||0),0):recentEvents.filter(x=>/view|page/i.test(x.event_name||"")).length;
- $("#dashVisitors").textContent=visitors.toLocaleString();$("#dashPageViews").textContent=views.toLocaleString();$("#dashLiveVisitors").textContent=dashboardRealtime.length.toLocaleString();
- $("#dashVisitorsNote").textContent=new Set((last7.length?last7:recentEvents).map(x=>x.property).filter(Boolean)).size+" tracked properties";
+ const recentEvents=dashboardEvents.filter(x=>x.created_at>=cutoff),recentViews=dedupeCompanyPageViews(recentEvents);
+ const visitors=new Set(recentViews.map(x=>x.session_id).filter(Boolean)).size;
+ const views=recentViews.length;
+ const liveVisitors=new Set(dashboardRealtime.map(x=>x.metadata?.visitor_id||x.session_id).filter(Boolean)).size;
+ $("#dashVisitors").textContent=visitors.toLocaleString();$("#dashPageViews").textContent=views.toLocaleString();$("#dashLiveVisitors").textContent=liveVisitors.toLocaleString();
+ $("#dashVisitorsNote").textContent="Unique anonymous sessions · deduplicated views";
  $("#dashPending").textContent=applications.filter(a=>a.status==="new").length.toLocaleString();
  const active=team.filter(m=>m.status==="active"),staff=team.filter(m=>(m.member_type||"staff")==="staff"),vols=team.filter(m=>m.member_type==="volunteer");
  $("#dashInterviews").textContent=interviews.filter(i=>i.status==="scheduled"&&new Date(i.scheduled_at)>=new Date()).length;
@@ -397,17 +406,17 @@ function renderDashboard(){
  $("#dashStaff").textContent=staff.length;$("#dashVolunteers").textContent=vols.length;$("#dashActivePeople").textContent=active.length;$("#dashAssignments").textContent=assignments.filter(a=>a.status==="active"||a.status==="in_progress").length;
  const statuses=[["New","new"],["Reviewing","reviewing"],["In conversation","intro_requested","conversation_scheduled","follow_up"],["Future pipeline","funding_pipeline"]];
  $("#dashboardPipeline").innerHTML=statuses.map(([label,...keys])=>{const n=applications.filter(a=>keys.includes(a.status)).length;return '<div class="pipeline-row"><span>'+esc(label)+'</span><strong>'+n+'</strong><i><b style="width:'+Math.min(100,applications.length?n/applications.length*100:0)+'%"></b></i></div>'}).join("");
- const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);const rows=dashboardAnalytics.filter(x=>x.day===key);const ev=dashboardEvents.filter(x=>x.created_at?.slice(0,10)===key);days.push({key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),value:rows.length?rows.reduce((n,x)=>n+Number(x.visitors||0),0):ev.length})}
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);const ev=dedupeCompanyPageViews(dashboardEvents.filter(x=>x.created_at?.slice(0,10)===key));days.push({key,label:d.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric"}),value:new Set(ev.map(x=>x.session_id).filter(Boolean)).size})}
  const divisionDefs=[["Podcasting","podcasting"],["Tacoma Nights","tacoma-nights"],["Back Deck Live","back-deck-live"],["CrowRules Productions","productions"],["Company website","company"]];
- const divisionRows=divisionDefs.map(([label,key])=>{const rows=dashboardEvents.filter(x=>String(x.property||"").toLowerCase()===key);const sessions=new Set(rows.map(x=>x.session_id).filter(Boolean)).size;const views=rows.filter(x=>/view|page/i.test(x.event_name||"")).length;const latest=rows.reduce((v,x)=>!v||x.created_at>v?x.created_at:v,null);return {label,key,sessions,views,latest}});
+ const divisionRows=divisionDefs.map(([label,key])=>{const rows=dedupeCompanyPageViews(dashboardEvents.filter(x=>String(x.property||"").toLowerCase()===key));const sessions=new Set(rows.map(x=>x.session_id).filter(Boolean)).size;const views=rows.length;const latest=rows.reduce((v,x)=>!v||x.created_at>v?x.created_at:v,null);return {label,key,sessions,views,latest}});
  $("#companyDivisionStats").innerHTML=divisionRows.map(x=>'<div class="division-stat"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.latest?("Latest activity "+date(x.latest)):"Waiting for first event")+'</small></div><div class="division-stat-numbers"><strong>'+x.sessions.toLocaleString()+'</strong><small>sessions</small><strong>'+x.views.toLocaleString()+'</strong><small>views</small></div></div>').join("");
 
  const ops=dashboardOperations||{};
  const count=(key)=>ops[key]&&!ops[key].error?ops[key].rows.length:null;
  const published=(key,field)=>ops[key]&&!ops[key].error?ops[key].rows.filter(x=>x[field]===true).length:null;
  const activeCount=(key,valid)=>ops[key]&&!ops[key].error?ops[key].rows.filter(x=>valid.includes(String(x.status||"").toLowerCase())).length:null;
- const bdViews=dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live"&&/view|page/i.test(x.event_name||"")).length;
- const bdSessions=new Set(dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live").map(x=>x.session_id).filter(Boolean)).size;
+ const bdRows=dedupeCompanyPageViews(dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live"));const bdViews=bdRows.length;
+ const bdSessions=new Set(bdRows.map(x=>x.session_id).filter(Boolean)).size;
  const opCards=[
   {name:"Podcasting",metrics:[["Shows",count("podcastShows")],["Episodes",count("podcastEpisodes")],["Published episodes",published("podcastEpisodes","is_published")]],note:"Creator podcast catalog"},
   {name:"Tacoma Nights",metrics:[["Production episodes",count("tacomaEpisodes")],["Completed / published",activeCount("tacomaEpisodes",["published","complete","completed"])],["In progress",activeCount("tacomaEpisodes",["idea","planning","planned","in_progress","recording","editing"]) ]],note:"Production pipeline"},
