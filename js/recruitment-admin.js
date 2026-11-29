@@ -320,7 +320,7 @@ async function loadDashboard(){
  const [analytics,events,realtime,activityRows,announcements,podcastShows,podcastEpisodes,tacomaEpisodes,backDeckEpisodes,backDeckBroadcasts,backDeckSchedule]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
   fetchAnalyticsEventWindow(new Date(Date.now()-30*86400000).toISOString()),
-  client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
+  client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at,metadata").gte("last_seen_at",liveSince).limit(500),
   client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
   client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30),
   client().from("podcasts").select("id,status"),
@@ -340,7 +340,7 @@ async function loadDashboard(){
   backDeckSchedule:{rows:backDeckSchedule.data||[],error:backDeckSchedule.error}
  };
  setHealth("#healthAnalyticsDot","#healthAnalyticsText",!analytics.error&&!events.error,(analytics.error||events.error)?"Analytics unavailable":dashboardAnalytics.length?"Connected · daily rollups available":dashboardEvents.length?"Connected · event tracking fallback":"Connected · awaiting traffic");
- setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
+ setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":new Set(dashboardRealtime.map(x=>x.metadata?.visitor_id||x.session_id).filter(Boolean)).size+" active visitors");
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
  renderDashboard();
  await loadCalendar();
