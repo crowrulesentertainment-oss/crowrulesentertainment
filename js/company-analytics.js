@@ -1,4 +1,4 @@
-/* CrowRules Company Analytics Bridge v5
+/* CrowRules Company Analytics Bridge v6
  * Privacy-minimal, inactivity-bounded sessions; no names, emails, IPs or full query strings.
  */
 (function(){
