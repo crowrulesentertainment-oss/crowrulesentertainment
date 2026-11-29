@@ -96,6 +96,20 @@ async function saveDivision(e){
  if(error){notify("Division update failed: "+error.message,true);return}
  notify(d.name+" progress updated.");await loadDivisions();
 }
+function downloadCsv(filename,rows){
+ if(!rows.length){notify("There is no report data to export yet.");return}
+ const keys=Object.keys(rows[0]),quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=[keys.map(quote).join(","),...rows.map(row=>keys.map(k=>quote(row[k])).join(","))].join("\r\n");
+ const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportAnalytics(){
+ const groups=new Map();
+ dedupeViews(events).forEach(x=>{const key=[x.property||"unknown",pathLabel(x.page_url)].join("|");if(!groups.has(key))groups.set(key,{division:DIVISION_LABELS[x.property]||x.property||"Unknown",page_path:pathLabel(x.page_url),deduplicated_page_views:0,unique_sessions:new Set()});const g=groups.get(key);g.deduplicated_page_views++;if(x.session_id)g.unique_sessions.add(x.session_id)});
+ const rows=[...groups.values()].map(x=>({division:x.division,page_path:x.page_path,deduplicated_page_views:x.deduplicated_page_views,unique_sessions:x.unique_sessions.size,period_days:lastRange}));
+ downloadCsv("crowrules-audience-"+lastRange+"-days.csv",rows);
+}
+function exportRoadmap(){downloadCsv("crowrules-company-roadmap.csv",roadmap.map(x=>({title:x.title,division:divisions.find(d=>d.id===x.division_id)?.name||"Company-wide",stage:x.stage,status:x.status,priority:x.priority,due_date:x.due_date||"",description:x.description||""})))}
 function notify(message,error=false){const el=$("#globalStatus");if(el){el.textContent=message;el.className="global-status show"+(error?" error":"")}}
 async function loadRoadmap(){
  const {data,error}=await db().from("corporate_roadmap_items").select("*").order("sort_order").order("due_date");
@@ -129,6 +143,8 @@ function init(){
  window.addEventListener("crowrules-admin-ready",()=>{ctx=window.CrowRulesAdminContext;refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(ctx&&document.visibilityState==="visible"){loadLive().catch(()=>{})}},20000)});
  window.addEventListener("crowrules-admin-logout",()=>{ctx=null;if(timer)clearInterval(timer)});
  $("#ccAnalyticsRefresh")?.addEventListener("click",()=>loadAnalytics().catch(e=>notify(e.message,true)));
+ $("#ccExportAnalytics")?.addEventListener("click",exportAnalytics);
+ $("#ccExportRoadmap")?.addEventListener("click",exportRoadmap);
  $("#ccRange")?.addEventListener("change",()=>loadAnalytics().catch(e=>notify(e.message,true)));
  $("#ccLiveRefresh")?.addEventListener("click",()=>loadLive().catch(e=>notify(e.message,true)));
  $("#ccDivisionsRefresh")?.addEventListener("click",()=>loadDivisions().catch(e=>notify(e.message,true)));
