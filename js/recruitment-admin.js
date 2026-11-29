@@ -277,7 +277,7 @@ async function saveVisionStudio(e){
  }catch(err){status.textContent="Publish failed: "+(err.message||"Unknown error")}
  finally{button.disabled=false}
 }
-async async function loadVisionLeads(){
+async function loadVisionLeads(){
  const host=$("#visionLeadList");if(!host)return;host.innerHTML='<div class="empty">Loading…</div>';
  const {data,error}=await client().from("crowrules_vision_leads").select("*").order("created_at",{ascending:false}).limit(150);
  if(error){host.innerHTML='<div class="empty">Could not load inquiries: '+esc(error.message)+'</div>';return}
