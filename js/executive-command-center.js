@@ -113,7 +113,7 @@ async function loadSystems(){
 }
 async function refreshAll(){
  if(!db())return;
- try{await Promise.all([loadAnalytics(),loadLive(),loadDivisions(),loadRoadmap(),loadSystems()])}
+ try{await Promise.all([loadAnalytics(),loadLive(),loadSystems()]);await loadDivisions();await loadRoadmap()}
  catch(e){notify("Command Center refresh: "+e.message,true);console.error("[CrowRules Command Center]",e)}
 }
 function activate(name){
@@ -122,8 +122,8 @@ function activate(name){
  if(task)task().catch(e=>notify("Could not load "+name+": "+e.message,true));
 }
 function init(){
- document.addEventListener("crowrules-admin-ready",()=>{ctx=window.CrowRulesAdminContext;refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(ctx&&document.visibilityState==="visible"){loadLive().catch(()=>{})}},20000)});
- document.addEventListener("crowrules-admin-logout",()=>{ctx=null;if(timer)clearInterval(timer)});
+ window.addEventListener("crowrules-admin-ready",()=>{ctx=window.CrowRulesAdminContext;refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(ctx&&document.visibilityState==="visible"){loadLive().catch(()=>{})}},20000)});
+ window.addEventListener("crowrules-admin-logout",()=>{ctx=null;if(timer)clearInterval(timer)});
  $("#ccAnalyticsRefresh")?.addEventListener("click",()=>loadAnalytics().catch(e=>notify(e.message,true)));
  $("#ccRange")?.addEventListener("change",()=>loadAnalytics().catch(e=>notify(e.message,true)));
  $("#ccLiveRefresh")?.addEventListener("click",()=>loadLive().catch(e=>notify(e.message,true)));
@@ -132,7 +132,7 @@ function init(){
  $("#ccSystemsRefresh")?.addEventListener("click",()=>loadSystems().catch(e=>notify(e.message,true)));
  $("#ccRoadmapForm")?.addEventListener("submit",saveRoadmap);
  $("#ccRoadmapCancel")?.addEventListener("click",resetRoadmap);
- $("#ccOptOut")?.addEventListener("change",e=>{try{if(e.target.checked)localStorage.setItem("cr_analytics_opt_out","1");else localStorage.removeItem("cr_analytics_opt_out")}catch(_){}notify(e.target.checked?"This browser will be excluded from new analytics and live presence.":"This browser will resume anonymous analytics and live presence on the next page load.");});
+ $("#ccOptOut")?.addEventListener("change",e=>{try{if(e.target.checked)localStorage.setItem("cr_analytics_opt_out","1");else localStorage.removeItem("cr_analytics_opt_out")}catch(_){}window.CrowRulesAnalytics?.setOptOut?.(e.target.checked);notify(e.target.checked?"This browser will be excluded from new analytics and live presence.":"This browser will resume anonymous analytics and live presence.");});
  if($("#ccOptOut"))$("#ccOptOut").checked=optOut();
 }
 window.CrowRulesCommandCenter={refreshAll,activate};
