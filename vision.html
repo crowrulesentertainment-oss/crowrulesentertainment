@@ -144,5 +144,29 @@ body{overflow-x:hidden}
 
 <footer><div class="counter">VISITORS · <strong data-visitor-count>—</strong></div><div style="margin-top:12px">CROWRULES ENTERTAINMENT · TACOMA, WASHINGTON · ONE COMPANY. ONE UNIVERSE.</div></footer>
 <script type="module" src="assets/app.js"></script>
+<script type="module">
+(async()=>{
+ try{
+  const client=await window.CROW.ready();
+  const {data,error}=await client.from("crowrules_vision_video_settings").select("youtube_video_id,video_title,video_description").eq("id",1).single();
+  if(error||!data)return;
+  const id=data.youtube_video_id;
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
+  const embed="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id);
+  const watch="https://www.youtube.com/watch?v="+encodeURIComponent(id);
+  const frame=document.querySelector(".live-frame iframe");
+  const link=document.querySelector(".live-copy .actions a");
+  const title=document.querySelector(".live-copy h3");
+  const desc=document.querySelector(".live-copy p:not(.live-tag)");
+  const tag=document.querySelector(".live-tag");
+  if(frame){frame.src=embed;frame.title=data.video_title||"CrowRules Vision featured video"}
+  if(link){link.href=watch;link.textContent="OPEN VIDEO ON YOUTUBE ↗"}
+  if(title)title.textContent=data.video_title||"THE CONVERSATION STARTS HERE.";
+  if(desc&&data.video_description)desc.textContent=data.video_description;
+  if(tag)tag.textContent=(data.video_title||"CROWRULES VISION").toUpperCase()+" // YOUTUBE";
+ }catch(error){console.warn("Vision featured video could not be loaded:",error)}
+})();
+</script>
+
 </body>
 </html>
