@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V10
+/* CrowRules Sitewide Universal Shell V11
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV10Booted)return;
+if(window.__CrowRulesSitewideV11Booted)return;
 window.__CrowRulesSitewideV9Booted=true;
 
 const CONFIG={
@@ -415,29 +415,76 @@ function installGlobalEvents(){
 
 function initNetworkVisitorCounter(db){
  if(window.__CRNetworkVisitorCounterStarted)return;
- const update=async()=>{
-  const el=document.querySelector('.cr-sw-visitor');
-  if(!el||!db?.rpc)return;
-  try{
-   const {data,error}=await db.rpc('crowrules_total_unique_visitors');
-   if(error)throw error;
-   const total=Number(data);
-   if(!Number.isFinite(total)||total<0)throw new Error('Invalid visitor count');
-   el.textContent=total.toLocaleString()+' NETWORK VISITORS';
-   el.title='Unique visitors across all connected CrowRules sites';
-   el.setAttribute('aria-label',total.toLocaleString()+' unique visitors across all CrowRules sites');
-  }catch(err){
-   el.textContent='VISITOR COUNT UNAVAILABLE';
-   el.title='The network visitor count could not be loaded';
-   console.warn('[CrowRules sitewide] Network visitor counter unavailable:',err?.message||err);
-  }
- };
  if(!db?.rpc)return;
  window.__CRNetworkVisitorCounterStarted=true;
- update();
- window.setInterval(update,60000);
+ const el=()=>document.querySelector('.cr-sw-visitor');
+ const makeId=()=>window.crypto?.randomUUID?window.crypto.randomUUID():'cr-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ let visitorId='',sessionId='';
+ try{
+  visitorId=localStorage.getItem('cr_network_visitor_id')||'';
+  if(!visitorId){visitorId=makeId();localStorage.setItem('cr_network_visitor_id',visitorId);}
+ }catch(_){visitorId=makeId();}
+ try{
+  sessionId=sessionStorage.getItem('cr_network_tab_session')||'';
+  if(!sessionId){sessionId=makeId();sessionStorage.setItem('cr_network_tab_session',sessionId);}
+ }catch(_){sessionId=makeId();}
+ const property=(()=>{
+  const parts=(location.pathname||'/').split('/').filter(Boolean);
+  const first=(parts[0]||'').toLowerCase();
+  if(location.hostname.endsWith('.github.io')&&first)return first.slice(0,80);
+  return (location.hostname||'other').toLowerCase().slice(0,80);
+ })();
+ let lastPage='';
+ let heartbeatBusy=false;
+ const setLabel=(value,title)=>{
+  const node=el();if(!node)return;
+  node.textContent=value;
+  node.title=title;
+  node.setAttribute('aria-label',title);
+ };
+ const heartbeat=async()=>{
+  if(heartbeatBusy||document.visibilityState==='hidden')return;
+  heartbeatBusy=true;
+  try{
+   const page=(location.pathname||'/').slice(0,500);
+   const {error}=await db.rpc('crowrules_track_live_visitor',{
+    p_session_id:sessionId,p_visitor_id:visitorId,p_property:property,p_page_url:page
+   });
+   if(error)throw error;
+   lastPage=page;
+  }catch(err){
+   console.warn('[CrowRules sitewide] Live visitor heartbeat failed:',err?.message||err);
+  }finally{heartbeatBusy=false;}
+ };
+ let countBusy=false;
+ const refreshCount=async()=>{
+  if(countBusy)return;
+  countBusy=true;
+  try{
+   const {data,error}=await db.rpc('crowrules_live_visitor_count');
+   if(error)throw error;
+   const total=Number(data);
+   if(!Number.isFinite(total)||total<0)throw new Error('Invalid live visitor count');
+   setLabel(total.toLocaleString()+' LIVE NOW','Live visitors across all connected CrowRules websites. Active within the last 75 seconds.');
+  }catch(err){
+   setLabel('LIVE COUNT UNAVAILABLE','The live visitor count could not be loaded.');
+   console.warn('[CrowRules sitewide] Live visitor count unavailable:',err?.message||err);
+  }finally{countBusy=false;}
+ };
+ const tick=async()=>{await heartbeat();await refreshCount();};
+ tick();
+ window.setInterval(tick,20000);
+ window.setInterval(refreshCount,10000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick();});
+ window.addEventListener('pageshow',()=>tick());
+ window.addEventListener('pagehide',()=>{lastPage='';});
+ window.addEventListener('popstate',()=>{if(location.pathname!==lastPage)heartbeat();});
+ ['pushState','replaceState'].forEach(method=>{
+  const original=history[method];
+  if(typeof original!=='function')return;
+  history[method]=function(){const result=original.apply(this,arguments);if(location.pathname!==lastPage)heartbeat();return result;};
+ });
 }
-
 function initTacomaNightsAnalytics(db){
  if(!location.pathname.includes('/tacoma-nights/'))return;
  if(window.__TacomaNightsAnalyticsStarted)return;
