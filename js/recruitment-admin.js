@@ -28,7 +28,8 @@ async function loadAll(){
  for(let i=0;i<results.length;i++){if(results[i].error)throw Error("Could not load "+labels[i]+": "+results[i].error.message)}
  [applications,interviews,positions,team,assignments]=results.map(r=>r.data||[]);
  renderAll();
- await loadVisionVideo();\n await loadVisionStudio();
+ await loadVisionVideo();
+ await loadVisionStudio();
 }
 function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects()}
 function renderMetrics(){
@@ -283,6 +284,7 @@ async function loadVisionLeads(){
  host.innerHTML=data.length?data.map(x=>'<article class="list-item"><div class="surface-head"><strong>'+esc(x.name)+' · '+esc(x.lead_type)+'</strong><small>'+date(x.created_at)+'</small></div><p><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></p>'+(x.organization?'<p>'+esc(x.organization)+'</p>':'')+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</article>').join(""):'<div class="empty">No Vision inquiries yet.</div>';
 }
 \nfunction wireForms(){
+ $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
  $$(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
