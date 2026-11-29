@@ -34,11 +34,14 @@ async function loadAll(){
 }
 function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects();renderPeople();loadSitewide().catch(e=>notify("Sitewide content: "+e.message,true));loadDashboard().catch(e=>notify("Dashboard: "+e.message,true))}
 function renderMetrics(){
- $("#metricTotal").textContent=applications.length;
- $("#metricNew").textContent=applications.filter(a=>a.status==="new").length;
- $("#metricConversations").textContent=applications.filter(a=>["intro_requested","conversation_scheduled","follow_up"].includes(a.status)).length;
- $("#metricTeam").textContent=team.length;
- $("#applicantCount").textContent=applications.length;
+ const values={
+  metricTotal:applications.length,
+  metricNew:applications.filter(a=>a.status==="new").length,
+  metricConversations:applications.filter(a=>["intro_requested","conversation_scheduled","follow_up"].includes(a.status)).length,
+  metricTeam:team.length,
+  applicantCount:applications.length
+ };
+ Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=String(value)});
 }
 function renderRecent(){
  const list=$("#recentApplicants");
