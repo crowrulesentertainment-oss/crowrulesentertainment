@@ -305,11 +305,21 @@ async function deleteVisionLead(id){if(!window.confirm("Permanently delete this 
 
 function localDateTimeValue(d=new Date()){const offset=d.getTimezoneOffset()*60000;return new Date(d.getTime()-offset).toISOString().slice(0,16)}
 function setHealth(id,textId,ok,text){const dot=$(id),label=$(textId);if(dot)dot.classList.toggle("warning",!ok);if(label)label.textContent=text}
+async function fetchAnalyticsEventWindow(since,pageSize=1000,maxRows=50000){
+ const rows=[];
+ for(let start=0;start<maxRows;start+=pageSize){
+  const result=await client().from("analytics_events").select("session_id,property,page_url,event_name,created_at").gte("created_at",since).order("created_at",{ascending:true}).range(start,start+pageSize-1);
+  if(result.error)return {data:null,error:result.error};
+  rows.push(...(result.data||[]));
+  if((result.data||[]).length<pageSize)break;
+ }
+ return {data:rows,error:null};
+}
 async function loadDashboard(){
  const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-75*1000).toISOString();
  const [analytics,events,realtime,activityRows,announcements,podcastShows,podcastEpisodes,tacomaEpisodes,backDeckEpisodes,backDeckBroadcasts,backDeckSchedule]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
-  client().from("analytics_events").select("session_id,property,page_url,event_name,created_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).order("created_at",{ascending:true}).limit(5000),
+  fetchAnalyticsEventWindow(new Date(Date.now()-30*86400000).toISOString()),
   client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
   client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
   client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30),
