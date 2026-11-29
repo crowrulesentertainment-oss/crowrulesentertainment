@@ -1,4 +1,4 @@
-/* CrowRules Company Analytics Bridge v4
+/* CrowRules Company Analytics Bridge v5
  * Privacy-minimal, inactivity-bounded sessions; no names, emails, IPs or full query strings.
  */
 (function(){
@@ -8,7 +8,8 @@
  var SUPABASE_URL="https://cevylpnoexugwgygvtgu.supabase.co";
  var SUPABASE_KEY="sb_publishable_AdfM5y6RqvF3tbvEVzDZSg_JuGTQLD-";
  var host=location.hostname.toLowerCase(),path=location.pathname.toLowerCase();
- if(/(^|\/)(admin|recruitment-admin|control-room)(\.html)?\/?$/.test(path))return;
+ var internalParts=["admin","admin.html","recruitment-admin","recruitment-admin.html","control-room","control-room.html","remote-host-admin.html","remote-host-operations.html","production-center","production-center.html","producer.html","episode-planner.html","crew-chat.html","upload.html","insights.html","vision-studio.html","vision-video.html"];
+ if(path.split("/").filter(Boolean).some(function(part){return internalParts.indexOf(part)>=0||/-admin(?:\.html)?$/.test(part)}))return;
  var ua=(navigator.userAgent||"").toLowerCase();
  if(navigator.webdriver||/(bot|crawler|spider|headless|preview|monitoring)/.test(ua))return;
  function getOptOut(){try{return localStorage.getItem("cr_analytics_opt_out")==="1"}catch(e){return false}}
