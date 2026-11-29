@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null;
+let db=null,currentUser=null,visionVideo=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -28,6 +28,7 @@ async function loadAll(){
  for(let i=0;i<results.length;i++){if(results[i].error)throw Error("Could not load "+labels[i]+": "+results[i].error.message)}
  [applications,interviews,positions,team,assignments]=results.map(r=>r.data||[]);
  renderAll();
+ await loadVisionVideo();
 }
 function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects()}
 function renderMetrics(){
@@ -198,7 +199,63 @@ async function handleLogin(e){
  }finally{button.disabled=false;button.textContent="Sign in securely ↗"}
 }
 async function handleLogout(){await client().auth.signOut();currentUser=null;applications=[];interviews=[];positions=[];team=[];assignments=[];selectedApplication=null;$("#adminView").classList.add("hidden");$("#loginView").classList.remove("hidden");$("#logoutButton").classList.add("hidden");$("#loginForm").reset();$("#loginStatus").textContent="You have signed out."}
+
+function youtubeId(value){
+ try{
+  const u=new URL(value);
+  const host=u.hostname.toLowerCase().replace(/^www\\./,"");
+  if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";
+  if(host==="youtube.com"||host==="m.youtube.com"||host==="youtube-nocookie.com"){
+   if(u.pathname==="/watch")return u.searchParams.get("v")||"";
+   const parts=u.pathname.split("/").filter(Boolean);
+   if(["embed","live","shorts","v"].includes(parts[0]))return parts[1]||"";
+  }
+ }catch(_){}
+ return "";
+}
+function youtubeUrl(id){return "https://www.youtube.com/watch?v="+encodeURIComponent(id)}
+function updateVisionPreview(){
+ const f=$("#visionVideoForm");if(!f)return;
+ const id=youtubeId(f.elements.video_url.value.trim());
+ $("#visionVideoPreview").src=id?"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id):"about:blank";
+ $("#visionVideoPreviewTitle").textContent=f.elements.video_title.value.trim()||"Featured video preview";
+}
+async function loadVisionVideo(){
+ const status=$("#visionVideoStatus");
+ try{
+  const {data,error}=await client().from("crowrules_vision_video_settings").select("*").eq("id",1).single();
+  if(error)throw error;
+  visionVideo=data;
+  const f=$("#visionVideoForm");
+  f.elements.video_url.value=youtubeUrl(data.youtube_video_id);
+  f.elements.video_title.value=data.video_title||"";
+  f.elements.video_description.value=data.video_description||"";
+  updateVisionPreview();
+  if(status)status.textContent="Saved video loaded.";
+ }catch(err){if(status)status.textContent="Could not load the saved Vision video: "+(err.message||"Unknown error");}
+}
+async function saveVisionVideo(e){
+ e.preventDefault();const f=e.currentTarget,status=$("#visionVideoStatus");
+ const id=youtubeId(f.elements.video_url.value.trim());
+ if(!/^[A-Za-z0-9_-]{11}$/.test(id)){status.textContent="Enter a valid YouTube video, livestream or Shorts URL.";return}
+ const title=f.elements.video_title.value.trim();
+ if(!title){status.textContent="Enter a title for the featured video.";return}
+ const button=f.querySelector('[type="submit"]');button.disabled=true;button.textContent="Publishing…";status.textContent="";
+ try{
+  const {data,error}=await client().from("crowrules_vision_video_settings").update({
+   youtube_video_id:id,video_title:title,video_description:f.elements.video_description.value.trim(),
+   updated_at:new Date().toISOString(),updated_by:currentUser.id
+  }).eq("id",1).select().single();
+  if(error)throw error;
+  visionVideo=data;status.textContent="Published. The public Vision page will now show this video.";
+  notify("CrowRules Vision featured video updated.");
+  updateVisionPreview();
+ }catch(err){status.textContent="Could not publish the video: "+(err.message||"Unknown error");notify("Vision video update failed: "+(err.message||"Unknown error"),true)}
+ finally{button.disabled=false;button.textContent="Save and publish video"}
+}
+
 function wireForms(){
+ $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
  $$(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
  $$("[data-go]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.go)));
