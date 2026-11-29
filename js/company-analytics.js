@@ -11,6 +11,7 @@
  var host=location.hostname.toLowerCase();
  var path=location.pathname.toLowerCase();
  var division=(document.currentScript&&document.currentScript.dataset.division)||"";
+ if(division==="company"&&/productions/.test(path))division="productions";
  if(!division){
   if(host.indexOf("podcasting")>=0)division="podcasting";
   else if(host.indexOf("tacomanights")>=0)division="tacoma-nights";
