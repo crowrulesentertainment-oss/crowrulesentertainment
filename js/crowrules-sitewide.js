@@ -249,7 +249,7 @@ async function applyUniversalNotification(db){
    .maybeSingle();
   if(error)throw error;
   const n=data?.content||{};
-  if(n.type!=='universal_notification'||n.enabled!==true)return;
+  if(n.type!=='universal_notification'||n.enabled!==true||n.publishTarget==="inbox")return;
   const now=Date.now();
   const start=n.startAt?Date.parse(n.startAt):NaN;
   const end=n.endAt?Date.parse(n.endAt):NaN;
@@ -584,6 +584,16 @@ async function boot(){
 
   window.CrowRulesAuth=window.CrowRulesAuth||{};
   Object.assign(window.CrowRulesAuth,{client:db,session,user,ready:Promise.resolve(db)});
+  if(!window.__CRUniversalNotificationsLoader){
+   window.__CRUniversalNotificationsLoader=true;
+   if(!document.querySelector('script[src*="crowrules-notifications.js"]')){
+    const notificationScript=document.createElement('script');
+    notificationScript.src='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=5';
+    notificationScript.defer=true;
+    notificationScript.dataset.crUniversalNotifications='true';
+    document.head.appendChild(notificationScript);
+   }
+  }
   initTacomaNightsAnalytics(db);
   initNetworkVisitorCounter(db);
   await applySitewideSettings(db);
