@@ -28,7 +28,7 @@ async function loadAll(){
  for(let i=0;i<results.length;i++){if(results[i].error)throw Error("Could not load "+labels[i]+": "+results[i].error.message)}
  [applications,interviews,positions,team,assignments]=results.map(r=>r.data||[]);
  renderAll();
- await loadVisionVideo();
+ await loadVisionVideo();\n await loadVisionStudio();
 }
 function renderAll(){renderMetrics();renderRecent();renderApplications();renderInterviews();renderPositions();renderTeam();renderAssignments();renderOrgChart();populateSelects()}
 function renderMetrics(){
@@ -177,7 +177,7 @@ function renderOrgChart(){
 }
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){$$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications()}
+function showTab(name){$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true))}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
@@ -254,7 +254,35 @@ async function saveVisionVideo(e){
  finally{button.disabled=false;button.textContent="Save and publish video"}
 }
 
-function wireForms(){
+
+async function loadVisionStudio(){
+ const status=$("#visionContentStatus");
+ try{
+  const {data,error}=await client().from("crowrules_vision_content").select("content").eq("id",1).single();
+  if(error)throw error;
+  $("#visionContentJson").value=JSON.stringify(data.content||{},null,2);
+  if(status)status.textContent="Saved Vision content loaded.";
+  await loadVisionLeads();
+ }catch(err){if(status)status.textContent="Could not load Vision content: "+(err.message||"Unknown error")}
+}
+async function saveVisionStudio(e){
+ e.preventDefault();const status=$("#visionContentStatus"),button=e.currentTarget.querySelector('[type="submit"]');
+ let content;try{content=JSON.parse($("#visionContentJson").value)}catch(err){status.textContent="JSON error: "+err.message;return}
+ if(!content||typeof content!=="object"||Array.isArray(content)){status.textContent="Content must be a JSON object.";return}
+ button.disabled=true;status.textContent="Publishing…";
+ try{
+  const {error}=await client().from("crowrules_vision_content").update({content,updated_at:new Date().toISOString(),updated_by:currentUser.id}).eq("id",1);
+  if(error)throw error;status.textContent="Vision page content published.";notify("CrowRules Vision content updated.");
+ }catch(err){status.textContent="Publish failed: "+(err.message||"Unknown error")}
+ finally{button.disabled=false}
+}
+async function loadVisionLeads(){
+ const host=$("#visionLeadList");if(!host)return;host.innerHTML='<div class="empty">Loading…</div>';
+ const {data,error}=await client().from("crowrules_vision_leads").select("*").order("created_at",{ascending:false}).limit(150);
+ if(error){host.innerHTML='<div class="empty">Could not load inquiries: '+esc(error.message)+'</div>';return}
+ host.innerHTML=data.length?data.map(x=>'<article class="list-item"><div class="surface-head"><strong>'+esc(x.name)+' · '+esc(x.lead_type)+'</strong><small>'+date(x.created_at)+'</small></div><p><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></p>'+(x.organization?'<p>'+esc(x.organization)+'</p>':'')+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</article>').join(""):'<div class="empty">No Vision inquiries yet.</div>';
+}
+\nfunction wireForms(){
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
  $$(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
