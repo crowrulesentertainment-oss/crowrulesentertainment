@@ -440,7 +440,10 @@ function initNetworkVisitorCounter(db){
  const property=(()=>{
   const parts=(location.pathname||'/').split('/').filter(Boolean);
   const first=(parts[0]||'').toLowerCase();
-  if(location.hostname.endsWith('.github.io')&&first)return first.slice(0,80);
+  if(location.hostname.endsWith('.github.io')&&first){
+   const aliases={crowrulesentertainment:'company',tacomanights:'tacoma-nights',backdecklive:'back-deck-live',podcasting:'podcasting',crowrulestv:'crowrules-tv',memorials:'memorials',dreamscapes:'dreamscapes',tacoma:'tacoma-community-hub',studentpodcast:'student-podcast',productions:'productions'};
+   return (aliases[first]||first).slice(0,80);
+  }
   return (location.hostname||'other').toLowerCase().slice(0,80);
  })();
  let lastPage='';
@@ -638,6 +641,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
  if(window.__CRAnalyticsLoader__)return;window.__CRAnalyticsLoader__=true;
  var s=document.createElement("script");
- s.src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v3";
+ s.src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v4";
  s.dataset.division="company";s.defer=true;document.head.appendChild(s);
 })();
