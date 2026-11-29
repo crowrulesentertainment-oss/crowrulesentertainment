@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -299,14 +299,14 @@ function localDateTimeValue(d=new Date()){const offset=d.getTimezoneOffset()*600
 function setHealth(id,textId,ok,text){const dot=$(id),label=$(textId);if(dot)dot.classList.toggle("warning",!ok);if(label)label.textContent=text}
 async function loadDashboard(){
  const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10),liveSince=new Date(Date.now()-5*60000).toISOString();
- const [analytics,realtime,activityRows,announcements]=await Promise.all([
+ const [analytics,events,realtime,activityRows,announcements]=await Promise.all([
   client().from("analytics_daily").select("day,property,visitors,page_views").gte("day",since).order("day",{ascending:true}).limit(1000),
   client().from("analytics_realtime").select("session_id,property,page_url,activity_type,last_seen_at").gte("last_seen_at",liveSince).limit(500),
   client().from("activity").select("*").order("created_at",{ascending:false}).limit(30),
   client().from("crowrules_universe_announcements").select("*").order("created_at",{ascending:false}).limit(30)
  ]);
- dashboardAnalytics=analytics.data||[];dashboardRealtime=realtime.data||[];dashboardActivityRows=activityRows.data||[];dashboardAnnouncements=announcements.data||[];
- setHealth("#healthAnalyticsDot","#healthAnalyticsText",!analytics.error,analytics.error?"Analytics unavailable":dashboardAnalytics.length?"Connected · rollups available":"Connected · awaiting traffic");
+ dashboardAnalytics=analytics.data||[];dashboardEvents=events.data||[];dashboardRealtime=realtime.data||[];dashboardActivityRows=activityRows.data||[];dashboardAnnouncements=announcements.data||[];
+ setHealth("#healthAnalyticsDot","#healthAnalyticsText",!analytics.error&&!events.error,(analytics.error||events.error)?"Analytics unavailable":dashboardAnalytics.length?"Connected · daily rollups available":dashboardEvents.length?"Connected · event tracking fallback":"Connected · awaiting traffic");
  setHealth("#healthRealtimeDot","#healthRealtimeText",!realtime.error,realtime.error?"Live presence unavailable":dashboardRealtime.length+" active sessions");
  setHealth("#healthContentDot","#healthContentText",!announcements.error,announcements.error?"Announcement service unavailable":"Company announcements connected");
  renderDashboard();
@@ -316,7 +316,7 @@ function renderDashboard(){
  const last7=dashboardAnalytics.filter(x=>x.day>=cutoff);
  const visitors=last7.reduce((n,x)=>n+Number(x.visitors||0),0),views=last7.reduce((n,x)=>n+Number(x.page_views||0),0);
  $("#dashVisitors").textContent=visitors.toLocaleString();$("#dashPageViews").textContent=views.toLocaleString();$("#dashLiveVisitors").textContent=dashboardRealtime.length.toLocaleString();
- $("#dashVisitorsNote").textContent=new Set(last7.map(x=>x.property).filter(Boolean)).size+" tracked properties";
+ $("#dashVisitorsNote").textContent=new Set((last7.length?last7:recentEvents).map(x=>x.property).filter(Boolean)).size+" tracked properties";
  $("#dashPending").textContent=applications.filter(a=>a.status==="new").length.toLocaleString();
  const active=team.filter(m=>m.status==="active"),staff=team.filter(m=>(m.member_type||"staff")==="staff"),vols=team.filter(m=>m.member_type==="volunteer");
  $("#dashInterviews").textContent=interviews.filter(i=>i.status==="scheduled"&&new Date(i.scheduled_at)>=new Date()).length;
@@ -324,10 +324,10 @@ function renderDashboard(){
  $("#dashStaff").textContent=staff.length;$("#dashVolunteers").textContent=vols.length;$("#dashActivePeople").textContent=active.length;$("#dashAssignments").textContent=assignments.filter(a=>a.status==="active"||a.status==="in_progress").length;
  const statuses=[["New","new"],["Reviewing","reviewing"],["In conversation","intro_requested","conversation_scheduled","follow_up"],["Future pipeline","funding_pipeline"]];
  $("#dashboardPipeline").innerHTML=statuses.map(([label,...keys])=>{const n=applications.filter(a=>keys.includes(a.status)).length;return '<div class="pipeline-row"><span>'+esc(label)+'</span><strong>'+n+'</strong><i><b style="width:'+Math.min(100,applications.length?n/applications.length*100:0)+'%"></b></i></div>'}).join("");
- const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);const rows=dashboardAnalytics.filter(x=>x.day===key);days.push({key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),value:rows.reduce((n,x)=>n+Number(x.visitors||0),0)})}
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);const rows=dashboardAnalytics.filter(x=>x.day===key);const ev=dashboardEvents.filter(x=>x.created_at?.slice(0,10)===key);days.push({key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),value:rows.length?rows.reduce((n,x)=>n+Number(x.visitors||0),0):ev.length})}
  const max=Math.max(1,...days.map(x=>x.value));
  $("#dashboardTraffic").innerHTML=days.map(x=>'<div class="traffic-bar"><span>'+esc(x.label)+'</span><i><b style="width:'+Math.max(x.value?2:0,x.value/max*100)+'%"></b></i><strong>'+x.value.toLocaleString()+'</strong></div>').join("")||'<div class="empty">No traffic data recorded yet.</div>';
- const freshest=dashboardAnalytics.length?dashboardAnalytics.reduce((a,b)=>a.day>b.day?a:b).day:null;$("#trafficFreshness").textContent="Latest rollup: "+(freshest||"No daily data");
+ const freshest=dashboardAnalytics.length?dashboardAnalytics.reduce((a,b)=>a.day>b.day?a:b).day:dashboardEvents.length?dashboardEvents[dashboardEvents.length-1].created_at.slice(0,10):null;$("#trafficFreshness").textContent=(dashboardAnalytics.length?"Latest rollup: ":"Latest event: ")+(freshest||"No data");
  $("#dashboardPeopleActivity").innerHTML=active.slice().sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at)).slice(0,4).map(m=>'<div class="compact-item"><span class="mini-avatar">'+esc(initials(m.full_name))+'</span><span class="item-main"><strong>'+esc(m.full_name)+'</strong><small>'+esc(m.title)+' · '+esc(m.member_type||"staff")+'</small></span><span class="pill">Active</span></div>').join("")||'<div class="empty">No active people records yet.</div>';
  renderDashboardAnnouncements();renderDashboardActivity();
 }
