@@ -22,10 +22,14 @@
  var key="cr_company_analytics_session";
  var session="";
  try{session=localStorage.getItem(key)||"";if(!session){session=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"cr-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);localStorage.setItem(key,session)}}catch(e){session="cr-"+Date.now().toString(36)}
- var page=location.pathname.slice(0,300)||"/";
- var payload={session_id:session,event_name:"page_view",property:division,page_url:page,watch_seconds:0,metadata:{source:"company-analytics-bridge",version:1}};
- var endpoint=SUPABASE_URL+"/rest/v1/analytics_events";
- try{
-  fetch(endpoint,{method:"POST",mode:"cors",keepalive:true,headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(payload)}).catch(function(){});
- }catch(e){}
+ var endpoint=SUPABASE_URL+"/rest/v1/analytics_events",lastPage="";
+ function recordPage(){
+  var page=location.pathname.slice(0,300)||"/";
+  if(page===lastPage)return;lastPage=page;
+  var payload={session_id:session,event_name:"page_view",property:division,page_url:page,watch_seconds:0,metadata:{source:"company-analytics-bridge",version:2}};
+  try{fetch(endpoint,{method:"POST",mode:"cors",keepalive:true,headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(payload)}).catch(function(){});}catch(e){}
+ }
+ recordPage();
+ window.addEventListener("popstate",recordPage);
+ ["pushState","replaceState"].forEach(function(method){var original=history[method];history[method]=function(){var result=original.apply(this,arguments);recordPage();return result;};});
 })();
