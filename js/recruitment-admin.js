@@ -361,7 +361,7 @@ function renderDashboard(){
  const bdSessions=new Set(dashboardEvents.filter(x=>String(x.property||"").toLowerCase()==="back-deck-live").map(x=>x.session_id).filter(Boolean)).size;
  const opCards=[
   {name:"Podcasting",metrics:[["Shows",count("podcastShows")],["Episodes",count("podcastEpisodes")],["Published episodes",published("podcastEpisodes","is_published")]],note:"Creator podcast catalog"},
-  {name:"Tacoma Nights",metrics:[["Production episodes",count("tacomaEpisodes")],["Completed / published",activeCount("tacomaEpisodes",["published","complete","completed"])],["In progress",activeCount("tacomaEpisodes",["planning","planned","in_progress","recording","editing"]) ]],note:"Production pipeline"},
+  {name:"Tacoma Nights",metrics:[["Production episodes",count("tacomaEpisodes")],["Completed / published",activeCount("tacomaEpisodes",["published","complete","completed"])],["In progress",activeCount("tacomaEpisodes",["idea","planning","planned","in_progress","recording","editing"]) ]],note:"Production pipeline"},
   {name:"Back Deck Live",metrics:[["Published episodes",published("backDeckEpisodes","is_published")],["Live broadcasts",activeCount("backDeckBroadcasts",["live","active"])],["Upcoming broadcasts",count("backDeckSchedule")],["30-day views",bdViews],["30-day sessions",bdSessions]],note:"Broadcast and audience activity"}
  ];
  $("#companyOperationalStats").innerHTML=opCards.map(card=>'<section class="operational-card"><h3>'+esc(card.name)+'</h3><div class="operational-metrics">'+card.metrics.map(([label,value])=>'<div><strong>'+(value===null?"—":Number(value).toLocaleString())+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><small class="operational-note">'+esc(card.note)+'</small></section>').join("");
