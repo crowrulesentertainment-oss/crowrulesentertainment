@@ -22,12 +22,12 @@ async function init(){
  const load=async()=>{
   if(busy)return;busy=true;
   try{const now=new Date().toISOString();const [b,n,rr]=await Promise.all([
-   db.from("crowrules_notification_broadcasts").select("id,title,body,severity,priority,division,action_url,created_at,starts_at,ends_at").eq("is_published",true).or("starts_at.is.null,starts_at.lte."+now).or("ends_at.is.null,ends_at.gt."+now).order("priority",{ascending:false}).order("created_at",{ascending:false}).limit(100),
+   db.from("crowrules_notification_broadcasts").select("id,title,body,severity,priority,division,action_url,created_at,starts_at,ends_at").eq("is_published",true).order("priority",{ascending:false}).order("created_at",{ascending:false}).limit(100),
    session?db.from("crowrules_notifications").select("*").eq("user_id",session.user.id).order("priority",{ascending:false}).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[],error:null}),
    session?db.from("crowrules_notification_broadcast_reads").select("broadcast_id").eq("user_id",session.user.id):Promise.resolve({data:[],error:null})
   ]);
   if(b.error)throw b.error;if(n.error&&n.error.code!=="42P01")console.warn("[CrowRules notifications] Personal inbox:",n.error.message);
-  broadcasts=b.data||[];personal=n.data||[];reads=session?new Set((rr.data||[]).map(x=>x.broadcast_id)):localReads();draw();
+  broadcasts=(b.data||[]).filter(x=>(!x.starts_at||Date.parse(x.starts_at)<=Date.now())&&(!x.ends_at||Date.parse(x.ends_at)>Date.now()));personal=n.data||[];reads=session?new Set((rr.data||[]).map(x=>x.broadcast_id)):localReads();draw();
   }finally{busy=false}
  };
  const card=x=>'<a class="crn-item '+(isRead(x)?"":"unread ")+(Number(x.priority)>=70?"high ":"")+(x.severity==="urgent"?"urgent":"")+'" href="'+esc(x.action_url||"#")+'" '+(!x.action_url?'role="button"':'')+' data-notice-id="'+esc(x.id)+'" data-kind="'+x._kind+'"><div class="crn-title">'+esc(x.title)+'</div><div class="crn-body">'+esc(x.body||"")+'</div><div class="crn-meta">'+esc(x.type||"notification")+' · '+esc(fmt(x.created_at))+(Number(x.priority)>=70?" · Priority":"")+(isRead(x)?" · Read":" · Unread")+'</div></a>';
