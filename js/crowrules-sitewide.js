@@ -160,11 +160,15 @@ function positionDrop(drop){
  const btn=drop.querySelector(':scope>button'),menu=drop.querySelector(':scope>.cr-sw-menu');
  if(!btn||!menu)return;
  const r=btn.getBoundingClientRect(),w=Math.min(320,window.innerWidth-20);
- let left=Math.max(10,Math.min(r.left,window.innerWidth-w-10));
- const h=Math.min(menu.scrollHeight||180,window.innerHeight-20);
- let top=r.top-h-7;
- if(top<10)top=Math.min(window.innerHeight-h-10,r.bottom+7);
- menu.style.left=left+'px';menu.style.top=top+'px';
+ const left=Math.max(10,Math.min(r.left,window.innerWidth-w-10));
+ // Universal navigation is fixed to the bottom: menus should always open upward.
+ const available=Math.max(90,r.top-16);
+ const maxHeight=Math.max(90,Math.min(window.innerHeight-20,available));
+ menu.style.maxHeight=maxHeight+'px';
+ const h=Math.min(menu.scrollHeight||180,maxHeight);
+ const top=Math.max(10,r.top-h-8);
+ menu.style.left=left+'px';
+ menu.style.top=top+'px';
 }
 
 function wireDropdowns(nav){
@@ -172,8 +176,13 @@ function wireDropdowns(nav){
   btn.onclick=e=>{
    e.stopPropagation();
    const p=btn.parentElement,open=p.classList.contains('open');
-   p.classList.toggle('open',!open);btn.setAttribute('aria-expanded',String(!open));
-   if(!open){requestAnimationFrame(()=>positionDrop(p));}
+   if(open){p.classList.remove('open');btn.setAttribute('aria-expanded','false');return;}
+   closeDrops(p);
+   positionDrop(p);
+   requestAnimationFrame(()=>{
+    p.classList.add('open');
+    btn.setAttribute('aria-expanded','true');
+   });
   };
   btn.onkeydown=e=>{
    if(e.key==='Escape'){closeDrops();btn.focus()}
