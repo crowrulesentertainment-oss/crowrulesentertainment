@@ -187,6 +187,33 @@ function renderAccount(menu,u,status){
 }
 
 
+
+async function applySitewideSettings(db){
+ if(!db?.from)return;
+ try{
+  const {data,error}=await db.from('crowrules_sitewide_content').select('content').eq('page_key','global-settings').eq('is_published',true).maybeSingle();
+  if(error)throw error;
+  const content=data?.content||{};
+  if(Array.isArray(content.navigationGroups)){
+   const groups=content.navigationGroups.filter(g=>g&&typeof g.label==='string'&&Array.isArray(g.items)).map(g=>({
+    label:g.label.slice(0,40),
+    items:g.items.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string').map(x=>{
+     try{const u=new URL(x[1],location.href);if(!['http:','https:'].includes(u.protocol))return null;return [x[0].slice(0,60),u.href]}catch(_){return null}
+    }).filter(Boolean)
+   })).filter(g=>g.items.length);
+   if(groups.length)NAV_GROUPS.splice(0,NAV_GROUPS.length,...groups);
+  }
+  if(typeof content.footerAbout==='string'){
+   const about=document.querySelector('.cr-footer-about');
+   if(about)about.textContent=content.footerAbout.slice(0,500);
+  }
+  if(typeof content.companyTagline==='string'){
+   const tagline=document.querySelector('.cr-footer-brand>p');
+   if(tagline)tagline.textContent=content.companyTagline.slice(0,100);
+  }
+ }catch(err){console.warn('[CrowRules sitewide] Sitewide content settings unavailable:',err?.message||err)}
+}
+
 function ensureCorporateFooter(){
  let footer=document.querySelector('footer#cr-corporate-footer');
  if(!footer){
@@ -403,6 +430,7 @@ async function boot(){
   window.CrowRulesAuth=window.CrowRulesAuth||{};
   Object.assign(window.CrowRulesAuth,{client:db,session,user,ready:Promise.resolve(db)});
   initTacomaNightsAnalytics(db);
+  await applySitewideSettings(db);
   mount({client:db,session,user});
 
   if(!window.__CrowRulesSitewideAuthBound){
