@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V9
+/* CrowRules Sitewide Universal Shell V10
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV9Booted)return;
+if(window.__CrowRulesSitewideV10Booted)return;
 window.__CrowRulesSitewideV9Booted=true;
 
 const CONFIG={
@@ -113,6 +113,7 @@ function css(){
 .cr-sw-menu a.cr-sw-current{background:#78efff12;color:#78efff}
 .cr-sw-membership{border-color:#78efff44!important;background:linear-gradient(135deg,#087e98aa,#654bb3aa)!important;color:#fff!important}
 .cr-sw-close{color:#cbd5e1;padding:8px 10px;border:1px solid #78efff33;border-radius:8px;background:transparent;font:900 9px Arial;letter-spacing:.06em;line-height:1.2;cursor:pointer;flex:none;white-space:nowrap}.cr-sw-close:hover,.cr-sw-close:focus-visible{color:#fff;border-color:#78efff55;background:#78efff0d;outline:none}
+.cr-sw-visitor{display:inline-flex;align-items:center;gap:5px;flex:none;padding:8px 10px;border:1px solid rgba(120,239,255,.28);border-radius:8px;background:rgba(120,239,255,.06);color:#78efff;font:900 9px Arial;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}.cr-sw-visitor::before{content:'●';font-size:7px;color:#6affaa;text-shadow:0 0 7px #6affaa}
 .cr-sw-account{margin-left:auto;color:#fff;padding:8px 10px;border:1px solid #78efff33;border-radius:8px;background:transparent;font:800 10px Arial;white-space:nowrap;cursor:pointer}
 .cr-sw-account:hover,.cr-sw-account:focus-visible{background:#78efff0d;outline:none}
 .cr-sw-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6affaa;box-shadow:0 0 8px #6affaa;margin-right:6px}
@@ -412,6 +413,31 @@ function installGlobalEvents(){
 }
 
 
+function initNetworkVisitorCounter(db){
+ if(window.__CRNetworkVisitorCounterStarted)return;
+ const update=async()=>{
+  const el=document.querySelector('.cr-sw-visitor');
+  if(!el||!db?.rpc)return;
+  try{
+   const {data,error}=await db.rpc('crowrules_total_unique_visitors');
+   if(error)throw error;
+   const total=Number(data);
+   if(!Number.isFinite(total)||total<0)throw new Error('Invalid visitor count');
+   el.textContent=total.toLocaleString()+' NETWORK VISITORS';
+   el.title='Unique visitors across all connected CrowRules sites';
+   el.setAttribute('aria-label',total.toLocaleString()+' unique visitors across all CrowRules sites');
+  }catch(err){
+   el.textContent='VISITOR COUNT UNAVAILABLE';
+   el.title='The network visitor count could not be loaded';
+   console.warn('[CrowRules sitewide] Network visitor counter unavailable:',err?.message||err);
+  }
+ };
+ if(!db?.rpc)return;
+ window.__CRNetworkVisitorCounterStarted=true;
+ update();
+ window.setInterval(update,60000);
+}
+
 function initTacomaNightsAnalytics(db){
  if(!location.pathname.includes('/tacoma-nights/'))return;
  if(window.__TacomaNightsAnalyticsStarted)return;
@@ -512,6 +538,7 @@ async function boot(){
   window.CrowRulesAuth=window.CrowRulesAuth||{};
   Object.assign(window.CrowRulesAuth,{client:db,session,user,ready:Promise.resolve(db)});
   initTacomaNightsAnalytics(db);
+  initNetworkVisitorCounter(db);
   await applySitewideSettings(db);
   await applyUniversalNotification(db);
   mount({client:db,session,user});
