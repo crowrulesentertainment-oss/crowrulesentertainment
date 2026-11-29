@@ -23,7 +23,11 @@
   localStorage.setItem("cr_company_analytics_last_activity",String(now));
  }catch(e){visitor=makeId();session=makeId()}
  var division=(document.currentScript&&document.currentScript.dataset.division)||"";
- if(division==="company"&&/productions/.test(path))division="productions";
+ if(division==="company"){
+  var firstPath=(path.split("/").filter(Boolean)[0]||"").toLowerCase();
+  var aliases={crowrulesentertainment:"company",podcasting:"podcasting",tacomanights:"tacoma-nights",backdecklive:"back-deck-live",crowrulestv:"crowrules-tv",memorials:"memorials",dreamscapes:"dreamscapes",tacoma:"tacoma-community-hub",studentpodcast:"student-podcast",productions:"productions"};
+  if(aliases[firstPath])division=aliases[firstPath];
+ }
  if(!division){
   if(host.indexOf("podcasting")>=0)division="podcasting";
   else if(host.indexOf("tacomanights")>=0)division="tacoma-nights";
