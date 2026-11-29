@@ -69,7 +69,7 @@ async function loadAnalytics(){
  }
  if(homeError)throw new Error("Tacoma Nights homepage history could not be loaded: "+homeError.message);
  const homePaths=new Set(homeRows.map(x=>pathLabel(x.page_path)));
- const home=homeRows.map(x=>({id:"tn-home-"+x.visitor_id+"-"+x.created_at,session_id:x.visitor_id?("tn-home-"+String(x.visitor_id)):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?String(x.visitor_id):"",source:"tn-homepage-views"}}));
+ const home=homeRows.map(x=>({id:"tn-home-"+x.visitor_id+"-"+x.created_at,session_id:x.visitor_id?("tn-home-"+String(x.visitor_id)):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?("tn-home-"+String(x.visitor_id)):"",source:"tn-homepage-views"}}));
  const productionRows=[];let productionError=null;
  for(let start=0;start<50000;start+=1000){
   let query=db().from("tn_production_page_views").select("visitor_id,page_path,created_at").order("created_at",{ascending:true}).range(start,start+999);
@@ -83,7 +83,7 @@ async function loadAnalytics(){
  const prodVisitorSessions=new Map(),production=productionRows.filter(x=>!knownTnPaths.has(pathLabel(x.page_path))&&!homePaths.has(pathLabel(x.page_path))).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(x=>{
   const visitor=String(x.visitor_id||"").trim(),time=new Date(x.created_at).getTime();let state=prodVisitorSessions.get(visitor);
   if(!state||time-state.last>30*60*1000){state={last:time,index:(state?.index||0)+1};prodVisitorSessions.set(visitor,state)}else state.last=time;
-  return {id:"tn-prod-"+visitor+"-"+time,session_id:visitor?("tn-prod-"+visitor+"-"+state.index):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:visitor,source:"tn-production-page-views"}};
+  return {id:"tn-prod-"+visitor+"-"+time,session_id:visitor?("tn-prod-"+visitor+"-"+state.index):null,event_name:"page_view",property:"tacoma-nights",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:visitor?("tn-prod-"+visitor):"",source:"tn-production-page-views"}};
  });
  const podcastRows=[];let podcastError=null;
  for(let start=0;start<100000;start+=1000){
@@ -94,7 +94,7 @@ async function loadAnalytics(){
   podcastRows.push(...(result.data||[]));if((result.data||[]).length<1000)break;
  }
  if(podcastError)throw new Error("Podcasting page history could not be loaded: "+podcastError.message);
- const podcast=podcastRows.map(x=>({id:"podcast-"+x.session_id+"-"+x.created_at,session_id:x.session_id?String(x.session_id):null,event_name:"page_view",property:"podcasting",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?String(x.visitor_id):"",source:"podcasting-page-view-events"}}));
+ const podcast=podcastRows.map(x=>({id:"podcast-"+x.session_id+"-"+x.created_at,session_id:x.session_id?("podcast-"+String(x.session_id)):null,event_name:"page_view",property:"podcasting",page_url:x.page_path,created_at:x.created_at,metadata:{visitor_id:x.visitor_id?("podcast-"+String(x.visitor_id)):"",source:"podcasting-page-view-events"}}));
  const sharedRows=rows.filter(x=>!(x.property==="company"&&pathLabel(x.page_url).startsWith("/crowrulesentertainment/tacoma-nights"))&&!(x.property==="tacoma-nights"&&homePaths.has(pathLabel(x.page_url))));
  const raw=sharedRows.concat(legacy,podcast,hub,home,production),views=dedupeViews(raw).filter(x=>!isInternalPage(pathLabel(x.page_url)));
  events=raw;
