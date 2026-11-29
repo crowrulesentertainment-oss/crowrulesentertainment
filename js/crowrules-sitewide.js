@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V6
+/* CrowRules Sitewide Universal Shell V7
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,8 +6,8 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV6Booted)return;
-window.__CrowRulesSitewideV6Booted=true;
+if(window.__CrowRulesSitewideV7Booted)return;
+window.__CrowRulesSitewideV7Booted=true;
 
 const CONFIG={
   supabaseUrl:'https://cevylpnoexugwgygvtgu.supabase.co',
@@ -19,19 +19,23 @@ const CONFIG={
 
 const NAV_GROUPS=[
  {label:'UNIVERSE',items:[
-  ['CrowRules Home',CONFIG.home],
+  ['CrowRules Entertainment',CONFIG.home],
   ['CrowRules TV','https://crowrulesentertainment-oss.github.io/crowrulestv/']
  ]},
- {label:'STORIES',items:[
-  ['Podcasting','https://crowrulesentertainment-oss.github.io/podcasting/'],
-  ['Memorials','https://crowrulesentertainment-oss.github.io/memorials/']
+ {label:'STORIES & MEDIA',items:[
+  ['CrowRules Podcasting','https://crowrulesentertainment-oss.github.io/podcasting/'],
+  ['CrowRules Memorials','https://crowrulesentertainment-oss.github.io/memorials/']
  ]},
  {label:'PARTNERSHIPS',items:[
-  ['Media Partners','https://crowrulesentertainment-oss.github.io/crowrulesentertainment/media-partners.html']
+  ['Media Partners','https://crowrulesentertainment-oss.github.io/crowrulesentertainment/media-partners.html'],
+  ['Kit Creator Profile','https://crowrules-entertainment.kit.com/profile']
  ]},
  {label:'COMMUNITY',items:[
-  ['Yearbooks','https://crowrulesentertainment-oss.github.io/yearbooks/'],
-  ['Records','https://crowrulesentertainment-oss.github.io/records/']
+  ['CrowRules Yearbooks','https://crowrulesentertainment-oss.github.io/yearbooks/'],
+  ['CrowRules Records','https://crowrulesentertainment-oss.github.io/records/']
+ ]},
+ {label:'SHOP',items:[
+  ['Official CrowRules Merchandise','https://jonathan-riehle-shop.fourthwall.com/']
  ]}
 ];
 
@@ -97,7 +101,7 @@ function css(){
 .cr-sw-menu a:hover,.cr-sw-menu button:hover,.cr-sw-menu a:focus-visible,.cr-sw-menu button:focus-visible{background:#78efff0d;outline:none}
 .cr-sw-menu a.cr-sw-current{background:#78efff12;color:#78efff}
 .cr-sw-membership{border-color:#78efff44!important;background:linear-gradient(135deg,#087e98aa,#654bb3aa)!important;color:#fff!important}
-.cr-sw-close{color:#cbd5e1;padding:8px 9px;border:1px solid #78efff22;border-radius:8px;background:transparent;font:900 13px Arial;line-height:1;cursor:pointer;flex:none}.cr-sw-close:hover,.cr-sw-close:focus-visible{color:#fff;border-color:#78efff55;background:#78efff0d;outline:none}
+.cr-sw-close{color:#cbd5e1;padding:8px 10px;border:1px solid #78efff33;border-radius:8px;background:transparent;font:900 9px Arial;letter-spacing:.06em;line-height:1.2;cursor:pointer;flex:none;white-space:nowrap}.cr-sw-close:hover,.cr-sw-close:focus-visible{color:#fff;border-color:#78efff55;background:#78efff0d;outline:none}
 .cr-sw-account{margin-left:auto;color:#fff;padding:8px 10px;border:1px solid #78efff33;border-radius:8px;background:transparent;font:800 10px Arial;white-space:nowrap;cursor:pointer}
 .cr-sw-account:hover,.cr-sw-account:focus-visible{background:#78efff0d;outline:none}
 .cr-sw-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6affaa;box-shadow:0 0 8px #6affaa;margin-right:6px}
@@ -108,7 +112,7 @@ function css(){
 .cr-sw-account-menu a:hover,.cr-sw-account-menu button:hover{background:#78efff0d}
 .cr-sw-account-menu .membership-link{color:#78efff}.cr-sw-divider{height:1px;background:#ffffff12;margin:3px 4px}
 .cr-sw-status{padding:8px 9px 5px;color:#8fa2b8;font:700 9px Arial;line-height:1.4}
-body{scroll-padding-top:70px}.cr-sitewide.cr-sw-hidden{display:none}.cr-sw-reopen{position:fixed;top:10px;right:10px;z-index:99998;display:none;padding:8px 11px;border:1px solid #78efff44;border-radius:9px;background:rgba(3,4,10,.96);color:#78efff;font:800 10px Arial;cursor:pointer;box-shadow:0 10px 30px #0008}.cr-sw-reopen:hover,.cr-sw-reopen:focus-visible{background:#78efff12;color:#fff;outline:none}.cr-sw-nav-closed{scroll-padding-top:20px}
+body{scroll-padding-top:70px}.cr-sitewide.cr-sw-hidden{display:none}.cr-sw-reopen{position:fixed;top:10px;right:10px;z-index:100001;display:none;padding:10px 14px;border:1px solid #78efff66;border-radius:9px;background:rgba(3,4,10,.97);color:#78efff;font:900 10px Arial;letter-spacing:.07em;cursor:pointer;box-shadow:0 10px 30px #0008}.cr-sw-reopen:hover,.cr-sw-reopen:focus-visible{background:#78efff12;color:#fff;outline:none}.cr-sw-nav-closed{scroll-padding-top:20px}
 @media(max-width:850px){.cr-sw-in{flex-wrap:wrap}.cr-sw-nav{order:3;flex-basis:100%;overflow-x:auto;overflow-y:visible;padding-bottom:2px;scrollbar-width:none}.cr-sw-nav::-webkit-scrollbar{display:none}.cr-sw-account{margin-left:auto}.cr-sw-drop>button{font-size:9px;padding:7px 8px}.cr-sw-brand{font-size:13px}}
 @media(max-width:520px){.cr-sw-in{padding:6px 9px}.cr-sw-brand{font-size:12px}.cr-sw-account{font-size:9px;padding:7px 8px}.cr-sw-account-menu{right:9px;top:56px;width:calc(100vw - 18px)}}
 `;
@@ -284,22 +288,22 @@ function mount(state){
  if(!bar){
   bar=document.createElement('div');
   bar.className='cr-sitewide';
-  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Close CrowRules navigation" title="Close navigation">×</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
+  bar.innerHTML='<div class="cr-sw-in"><a class="cr-sw-brand" href="'+CONFIG.home+'">CROW<b>RULES</b></a><nav class="cr-sw-nav" aria-label="CrowRules universal navigation"></nav><button class="cr-sw-close" id="cr-sw-close" type="button" aria-label="Close CrowRules navigation" title="Close navigation">✕ CLOSE NAVIGATION</button><span class="cr-sw-visitor" aria-label="Sitewide visitor count"></span><button class="cr-sw-account" id="cr-sw-account" type="button" aria-haspopup="true" aria-expanded="false"><span class="cr-sw-dot"></span><span>CONNECTING</span></button></div>';
   document.body.prepend(bar);
  }
  const nav=bar.querySelector('.cr-sw-nav');
- const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='CROWRULES MENU';r.setAttribute('aria-label','Open CrowRules navigation');document.body.appendChild(r)}return r})();
+ const reopen=(()=>{let r=document.querySelector('.cr-sw-reopen');if(!r){r=document.createElement('button');r.className='cr-sw-reopen';r.id='cr-sw-reopen';r.type='button';r.textContent='☰ OPEN NAVIGATION';r.setAttribute('aria-label','Open CrowRules navigation');document.body.appendChild(r)}return r})();
  let navPreference='1';
  try{navPreference=localStorage.getItem('crowrules-sitewide-nav-closed')??'1'}catch(_){}
  const closed=navPreference!=='0';
  bar.classList.toggle('cr-sw-hidden',closed);document.body.classList.toggle('cr-sw-nav-closed',closed);reopen.style.display=closed?'block':'none';
- reopen.onclick=()=>{try{localStorage.setItem('crowrules-sitewide-nav-closed','0')}catch(_){}bar.classList.remove('cr-sw-hidden');document.body.classList.remove('cr-sw-nav-closed');reopen.style.display='none';};
+ reopen.onclick=()=>{try{localStorage.setItem('crowrules-sitewide-nav-closed','0')}catch(_){}bar.classList.remove('cr-sw-hidden');document.body.classList.remove('cr-sw-nav-closed');reopen.style.display='none';bar.querySelector('#cr-sw-close')?.focus();};
  nav.innerHTML=NAV_GROUPS.map(g=>'<div class="cr-sw-drop"><button type="button" aria-haspopup="true" aria-expanded="false">'+esc(g.label)+' <span class="chev" aria-hidden="true">▾</span></button><div class="cr-sw-menu" role="menu"><div class="cr-sw-heading">'+esc(g.label)+'</div>'+g.items.map(x=>menuLink(x[0],x[1])).join('')+'</div></div>').join('')
   +'<div class="cr-sw-drop"><button class="cr-sw-membership" type="button" aria-haspopup="true" aria-expanded="false">MEMBERSHIP <span class="chev" aria-hidden="true">▾</span></button><div class="cr-sw-menu" role="menu"><div class="cr-sw-heading">UNIVERSAL MEMBERSHIP</div>'+menuLink('Membership Home',CONFIG.membership)+menuLink('Membership Plans',CONFIG.membership+'#plans')+menuLink('Benefits',CONFIG.membership+'#benefits')+menuLink('FAQ',CONFIG.membership+'#faq')+menuLink('My Account','https://crowrulesentertainment-oss.github.io/members/')+'</div></div>';
  wireDropdowns(nav);
 
  const closeBtn=bar.querySelector('#cr-sw-close');
- closeBtn.onclick=()=>{bar.classList.add('cr-sw-hidden');document.body.classList.add('cr-sw-nav-closed');try{localStorage.setItem('crowrules-sitewide-nav-closed','1')}catch(_){}document.querySelector('.cr-sw-account-menu')?.classList.remove('open');closeDrops()};
+ closeBtn.onclick=()=>{bar.classList.add('cr-sw-hidden');document.body.classList.add('cr-sw-nav-closed');try{localStorage.setItem('crowrules-sitewide-nav-closed','1')}catch(_){}document.querySelector('.cr-sw-account-menu')?.classList.remove('open');closeDrops();reopen.style.display='block';reopen.focus();};
  const btn=bar.querySelector('#cr-sw-account');
  const signed=!!state.user;
  btn.innerHTML='<span class="cr-sw-dot'+(state.error?' offline':'')+'"></span><span>'+esc(signed?'MEMBER':state.error?'OFFLINE':'LOG IN / JOIN')+'</span>';
