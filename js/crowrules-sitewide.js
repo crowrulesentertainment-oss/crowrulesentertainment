@@ -1,4 +1,4 @@
-/* CrowRules Sitewide Universal Shell V7
+/* CrowRules Sitewide Universal Shell V8
  * One Account. One Universe.
  * Universal navigation + membership + resilient Supabase auth bridge.
  * Browser-safe, duplicate-loader resistant, bounded startup, accessible menus.
@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 
-if(window.__CrowRulesSitewideV7Booted)return;
+if(window.__CrowRulesSitewideV8Booted)return;
 window.__CrowRulesSitewideV7Booted=true;
 
 const CONFIG={
@@ -20,19 +20,30 @@ const CONFIG={
 const NAV_GROUPS=[
  {label:'UNIVERSE',items:[
   ['CrowRules Entertainment',CONFIG.home],
-  ['CrowRules TV','https://crowrulesentertainment-oss.github.io/crowrulestv/']
+  ['CrowRules TV','https://crowrulesentertainment-oss.github.io/crowrulestv/'],
+  ['Tacoma Nights','https://crowrulesentertainment-oss.github.io/tacomanights/'],
+  ['Back Deck Live','https://crowrulesentertainment-oss.github.io/backdecklive/']
  ]},
  {label:'STORIES & MEDIA',items:[
   ['CrowRules Podcasting','https://crowrulesentertainment-oss.github.io/podcasting/'],
-  ['CrowRules Memorials','https://crowrulesentertainment-oss.github.io/memorials/']
+  ['CrowRules Memorials','https://crowrulesentertainment-oss.github.io/memorials/'],
+  ['Dreamscapes','https://crowrulesentertainment-oss.github.io/dreamscapes/'],
+  ['Bonded in Mystery','https://crowrulesentertainment-oss.github.io/bonded-in-mystery/'],
+  ['Spectrum Awards','https://crowrulesentertainment-oss.github.io/spectrum/']
+ ]},
+ {label:'COMMUNITY',items:[
+  ['Tacoma Community Hub','https://crowrulesentertainment-oss.github.io/tacoma/'],
+  ['CrowSpace','https://crowrulesentertainment-oss.github.io/crowspace/'],
+  ['Student Podcast','https://crowrulesentertainment-oss.github.io/studentpodcast/'],
+  ['CrowRules Yearbooks','https://crowrulesentertainment-oss.github.io/yearbooks/'],
+  ['CrowRules Records','https://crowrulesentertainment-oss.github.io/records/']
+ ]},
+ {label:'SPORTS',items:[
+  ['CrowRules Sports','https://crowrulesentertainment-oss.github.io/sports/']
  ]},
  {label:'PARTNERSHIPS',items:[
   ['Media Partners','https://crowrulesentertainment-oss.github.io/crowrulesentertainment/media-partners.html'],
   ['Kit Creator Profile','https://crowrules-entertainment.kit.com/profile']
- ]},
- {label:'COMMUNITY',items:[
-  ['CrowRules Yearbooks','https://crowrulesentertainment-oss.github.io/yearbooks/'],
-  ['CrowRules Records','https://crowrulesentertainment-oss.github.io/records/']
  ]},
  {label:'SHOP',items:[
   ['Official CrowRules Merchandise','https://jonathan-riehle-shop.fourthwall.com/']
