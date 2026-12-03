@@ -19,6 +19,7 @@ Then visit `http://localhost:8000`.
 - `index.html` — cinematic corporate homepage
 - `raven-gallery.html` — dedicated real-raven photography gallery
 - `shop.html` — official CrowRules merchandise shop integrated with Fourthwall
+- `shop-admin.html` — private, Supabase-authenticated shop campaign control room (not linked from public navigation)
 - `about.html` — company story and principles
 - `universe.html` — connected brands and divisions
 - `productions.html` — original productions overview
@@ -33,6 +34,10 @@ Then visit `http://localhost:8000`.
 - `assets/css/image-system.css` — centralized real-raven photography assignments
 - `assets/css/raven-gallery.css` — dedicated gallery and cinematic photo presentation
 - `assets/css/shop.css` — responsive Fourthwall shop landing page, merchandise showcase, seasonal campaign and homepage spotlight
+- `assets/css/shop-admin.css` — private campaign administration interface
+- `assets/css/shop-campaigns.css` — campaign product and collection feature shelves
+- `assets/js/shop-admin.js` — authenticated campaign management, live catalog selection and preview
+- `assets/js/shop-campaigns.js` — public rendering of published/scheduled campaigns
 - `assets/js/site.js` — mobile navigation, mega-menu, scroll progress, reveal effects and dynamic copyright year
 - `assets/img/crowrules-monogram.svg` — typographic CR monogram; no illustrated bird mark is used
 - `assets/img/crowrules-wordmark.svg` — horizontal silver/crimson corporate wordmark
@@ -90,3 +95,14 @@ Do not merge into `main` or change the live GitHub Pages source until review, li
 - All work remains on `crowrules-entertainment-2027`; `main` remains untouched
 
 - To activate the proxy, add `FOURTHWALL_STOREFRONT_TOKEN` in Supabase Dashboard → Edge Functions → Secrets for project `cevylpnoexugwgygvtgu`; save the Storefront API token there. The existing Edge Function already supports product and collection reads and restricts browser origins to the CrowRules GitHub Pages origin.
+
+
+## Phase 2.7 — Shop Administration & Merchandise Campaign Management
+
+- Added a private Shop Control Room at `shop-admin.html`; it is intentionally omitted from public navigation and protected by Supabase Auth plus database-side administrator checks.
+- Added the `public.cr_shop_campaigns` table with Row Level Security. Public visitors can read only campaigns that are published/scheduled and currently within their date window; only users recognized by the existing `private.cr_creator_is_admin(auth.uid())` authorization helper can create, edit or delete campaigns.
+- Added campaign types for seasonal edits, spotlights, collection features and launches; draft/scheduled/published/archived states; start/end scheduling; homepage feature priority; hero copy/image; CTA; internal notes; and selected Fourthwall product and collection slugs.
+- Added a campaign editor with live Fourthwall product/collection pickers, campaign library, preview, schedule validation and admin-only delete.
+- Added public campaign rendering on the shop page and homepage. Selected product images, names and prices are re-fetched from the live Fourthwall proxy; product links and checkout remain on Fourthwall.
+- Uses the existing CrowRules Supabase project and admin role model. The browser contains only a Supabase publishable key; no service-role key or Fourthwall secret is exposed.
+- All changes remain on `crowrules-entertainment-2027`; `main` is untouched.
