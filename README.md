@@ -85,6 +85,8 @@ Do not merge into `main` or change the live GitHub Pages source until review, li
 - Added dynamic collection cards sourced from Fourthwall collection metadata
 - Added a live merchandise preview shelf to the homepage
 - Product and collection data are read from Fourthwall; customers follow product links and complete purchases through Fourthwall-hosted checkout
-- A read-only Storefront API token must be created in Fourthwall Settings → For developers and added to `assets/js/fourthwall-config.js` before live data can load. This token is visible to website visitors by design on a static frontend; never put Platform Open API credentials or private passwords in this repository
+- Storefront API requests now pass through the existing Supabase Edge Function `fourthwall-storefront`; the Fourthwall token is read only from the server-side `FOURTHWALL_STOREFRONT_TOKEN` environment secret and is never shipped to browsers or committed to GitHub
 - Seasonal campaign copy/art direction remains editorially managed on the corporate site; catalog details and availability are live
 - All work remains on `crowrules-entertainment-2027`; `main` remains untouched
+
+- To activate the proxy, add `FOURTHWALL_STOREFRONT_TOKEN` in Supabase Dashboard → Edge Functions → Secrets for project `cevylpnoexugwgygvtgu`; save the Storefront API token there. The existing Edge Function already supports product and collection reads and restricts browser origins to the CrowRules GitHub Pages origin.
