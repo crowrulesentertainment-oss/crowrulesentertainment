@@ -58,6 +58,16 @@ The corporate image system now uses real Common Raven (Corvus corax) photographs
 - Added an asset register covering provenance, formats, sizing and photo placement
 - Interim real-raven photography is in place; official CrowRules originals CR-HERO-001 and CR-RAV-001 remain outstanding
 
+## Phase 2.2 — Real Raven Photography Rollout & Attribution
+
+- Replaced the previous Unsplash hero backgrounds with three verified real Common Raven photographs from Wikimedia Commons
+- Assigned page-specific raven photo tokens across all 12 corporate pages
+- Switched image delivery to Wikimedia Commons Special:FilePath redirects at responsive widths
+- Added visible photographer and license credits to every page
+- Documented the source and license for each photograph in assets/img/README.md
+- Corrected the homepage hero accessibility description to identify a real wild raven
+- Official CrowRules originals CR-HERO-001 and CR-RAV-001 remain the preferred future replacements; current images are licensed interim photography
+
 ## Phase 2 — Premium Cinematic Experience
 
 - Silver/crimson typographic brand treatment and cinematic experience
