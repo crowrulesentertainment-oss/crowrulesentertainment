@@ -75,3 +75,16 @@ Do not merge into `main` or change the live GitHub Pages source until review, li
 - Expanded responsive card layouts and retained reduced-motion support
 - Corporate-site apparel and mug imagery is editorial photography, not a claim that these are exact product mockups; Fourthwall remains the source for actual product photos, variants, availability and checkout
 - All changes remain on `crowrules-entertainment-2027`; `main` is untouched
+
+
+## Phase 2.6 — Fourthwall live catalog synchronization
+
+- Replaced the unsupported Fourthwall iframe with a custom storefront surface powered by the Storefront API
+- Added reusable integration scripts: `assets/js/fourthwall-config.js` and `assets/js/fourthwall-store.js`
+- Added dynamic product cards using live product names, photos, prices, variant options and availability state
+- Added dynamic collection cards sourced from Fourthwall collection metadata
+- Added a live merchandise preview shelf to the homepage
+- Product and collection data are read from Fourthwall; customers follow product links and complete purchases through Fourthwall-hosted checkout
+- A read-only Storefront API token must be created in Fourthwall Settings → For developers and added to `assets/js/fourthwall-config.js` before live data can load. This token is visible to website visitors by design on a static frontend; never put Platform Open API credentials or private passwords in this repository
+- Seasonal campaign copy/art direction remains editorially managed on the corporate site; catalog details and availability are live
+- All work remains on `crowrules-entertainment-2027`; `main` remains untouched
