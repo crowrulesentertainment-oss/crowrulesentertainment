@@ -1,4 +1,11 @@
 (() => {
+  const header = document.querySelector('.site-header');
+  const megaTrigger = document.querySelector('.mega-trigger');
+  const megaWrap = document.querySelector('.nav-explore');
+  if (megaTrigger && megaWrap) megaTrigger.addEventListener('click', () => {
+    const open = megaWrap.classList.toggle('open');
+    megaTrigger.setAttribute('aria-expanded', String(open));
+  });
   const toggle = document.querySelector('.menu-toggle');
   const nav = document.querySelector('.main-nav');
   if (toggle && nav) {
@@ -21,7 +28,11 @@
     const total = document.documentElement.scrollHeight - window.innerHeight;
     progress.style.width = (total > 0 ? window.scrollY / total * 100 : 0) + '%';
   };
-  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('scroll', () => {
+    updateProgress();
+  if (header) header.classList.toggle('scrolled', window.scrollY > 30);
+    if (header) header.classList.toggle('scrolled', window.scrollY > 30);
+  }, { passive: true });
   updateProgress();
   const revealItems = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
