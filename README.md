@@ -22,13 +22,16 @@ Then visit `http://localhost:8000`.
 - `productions.html` — original productions overview
 - `careers.html` — collaboration and opportunities
 - `contact.html` — corporate contact information
+- `newsroom.html` — official company newsroom and editorial categories
+- `podcasting.html`, `television.html`, `tacoma-nights.html`, `back-deck-live.html`, `documentaries.html` — dedicated division and production pages
 
 The homepage and universe directory also link to planned division pages that will be added in subsequent milestones.
 
 ## Shared assets
 
 - `assets/css/site.css` — design tokens, responsive layouts, page styles and motion
-- `assets/js/site.js` — mobile navigation, scroll progress, reveal effects and dynamic copyright year
+- `assets/js/site.js` — mobile navigation, mega-menu, scroll progress, reveal effects and dynamic copyright year
+- `assets/img/raven-mark.svg` — custom silver/crimson raven crest for the corporate identity
 
 ## Design principles
 
@@ -41,7 +44,18 @@ The homepage and universe directory also link to planned division pages that wil
 
 ## Image credits and production note
 
-The current visual prototype references remote Unsplash image URLs for landscape and production photography. Replace or approve all imagery for production, maintain an image-credit record where required, and add a curated set of real raven photographs from the official CrowRules image collection. Remote images require an internet connection.
+The current visual prototype references remote Unsplash image URLs for landscape and production photography. Replace or approve all imagery for production and maintain an image-credit record where required. The custom raven crest is a vector brand mark; the official CR-HERO-001 / CR-RAV-001 photographic originals were not available as usable image files during this milestone, so the site still needs those approved originals added to `assets/img/` before launch. Remote images require an internet connection.
+
+## Phase 2 — Premium Cinematic Experience
+
+- Custom silver/crimson raven crest SVG and cinematic brand treatment
+- Short homepage opening sequence with reduced-motion bypass
+- Animated raven-mark glide and cinematic scroll/reveal effects
+- Shared multi-column mega-navigation with mobile expansion
+- Division-specific scenic hero photography and production showcase styling
+- Corporate newsroom landing page with company, platform and production categories
+
+The current SVG crest is a custom vector interpretation, not a photograph or a replacement for the official raven photography collection.
 
 ## Deployment safety
 
