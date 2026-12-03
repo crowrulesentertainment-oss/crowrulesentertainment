@@ -18,6 +18,7 @@ Then visit `http://localhost:8000`.
 
 - `index.html` — cinematic corporate homepage
 - `raven-gallery.html` — dedicated real-raven photography gallery
+- `shop.html` — official CrowRules merchandise shop integrated with Fourthwall
 - `about.html` — company story and principles
 - `universe.html` — connected brands and divisions
 - `productions.html` — original productions overview
@@ -31,6 +32,7 @@ Then visit `http://localhost:8000`.
 - `assets/css/site.css` — design tokens, responsive layouts, page styles and motion
 - `assets/css/image-system.css` — centralized real-raven photography assignments
 - `assets/css/raven-gallery.css` — dedicated gallery and cinematic photo presentation
+- `assets/css/shop.css` — responsive Fourthwall shop landing page and storefront embed
 - `assets/js/site.js` — mobile navigation, mega-menu, scroll progress, reveal effects and dynamic copyright year
 - `assets/img/crowrules-monogram.svg` — typographic CR monogram; no illustrated bird mark is used
 - `assets/img/crowrules-wordmark.svg` — horizontal silver/crimson corporate wordmark
@@ -49,6 +51,16 @@ Only genuine wildlife photography is used to depict ravens. No cartoon birds, il
 - Preserved photographer attribution and license links on each gallery card
 - Added reduced-motion handling for the cinematic image treatment
 - Kept all work on `crowrules-entertainment-2027`; `main` remains untouched
+
+## Phase 2.4 — Official Shop Integration
+
+- Added `shop.html` as the CrowRules corporate shop landing page
+- Connected the navigation, mega-menu and homepage footer to the Shop page
+- Linked the live Fourthwall store and its Browse All Products page
+- Added collection entry points for Tacoma Nights, Pacific Northwest Mothers Worldwide, Talk Radio and CrowRules Entertainment
+- Embedded the live Fourthwall all-products collection with a direct-store fallback for browsers or storefront settings that block embedding
+- Product catalog, variants, pricing, payment, order processing and checkout remain managed by Fourthwall; no product data or payment credentials are copied into this static website
+- Storefront URL: https://jonathan-riehle-shop.fourthwall.com/
 
 ## Deployment safety
 
