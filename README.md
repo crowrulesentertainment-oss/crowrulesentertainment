@@ -32,7 +32,7 @@ Then visit `http://localhost:8000`.
 - `assets/css/site.css` — design tokens, responsive layouts, page styles and motion
 - `assets/css/image-system.css` — centralized real-raven photography assignments
 - `assets/css/raven-gallery.css` — dedicated gallery and cinematic photo presentation
-- `assets/css/shop.css` — responsive Fourthwall shop landing page and storefront embed
+- `assets/css/shop.css` — responsive Fourthwall shop landing page, merchandise showcase, seasonal campaign and homepage spotlight
 - `assets/js/site.js` — mobile navigation, mega-menu, scroll progress, reveal effects and dynamic copyright year
 - `assets/img/crowrules-monogram.svg` — typographic CR monogram; no illustrated bird mark is used
 - `assets/img/crowrules-wordmark.svg` — horizontal silver/crimson corporate wordmark
@@ -65,3 +65,13 @@ Only genuine wildlife photography is used to depict ravens. No cartoon birds, il
 ## Deployment safety
 
 Do not merge into `main` or change the live GitHub Pages source until review, link checks, responsive testing, accessibility checks and deployment verification are complete.
+
+
+## Phase 2.5 — Shop Experience & Merchandise Showcase
+
+- Added a featured merchandise shelf for three products currently listed by Fourthwall, with direct product links and checked listing prices
+- Added a seasonal Winter 2026 campaign panel linking to the live catalog
+- Added a dedicated merchandise spotlight to the corporate homepage
+- Expanded responsive card layouts and retained reduced-motion support
+- Corporate-site apparel and mug imagery is editorial photography, not a claim that these are exact product mockups; Fourthwall remains the source for actual product photos, variants, availability and checkout
+- All changes remain on `crowrules-entertainment-2027`; `main` is untouched
