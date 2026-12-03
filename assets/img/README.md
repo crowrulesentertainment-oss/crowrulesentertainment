@@ -1,16 +1,23 @@
-# CrowRules image and brand asset library
+# CrowRules image assets
 
-## Brand identity
-- `raven-mark.svg` — compact crowned-raven crest for headers, navigation, favicons and motion treatments. Vector interpretation based on the CrowRules Entertainment Raven Emblem artwork in the brand library.
-- `crowrules-wordmark.svg` — horizontal silver/crimson CROWRULES wordmark with ENTERTAINMENT descriptor.
-- `../css/image-system.css` — centralized photographic assignments for each corporate page.
+## Real raven photography
 
-## Official raven photography — pending source originals
-The image library search located the official CrowRules Entertainment Raven Emblem artwork, but did not locate the original photographic files identified as `CR-HERO-001` and `CR-RAV-001`. The emblem artwork is brand illustration, not a real-life bird photograph. Keep the photo slots reserved until the approved originals are supplied. Do not substitute generated or unrelated stock raven images and label them official.
+The website now uses genuine wildlife photographs of Common Ravens (*Corvus corax*). No cartoon, vector bird, mascot illustration or AI-generated raven is used as the photographic subject. The brand mark is the typographic CR monogram and the silver/crimson CrowRules wordmark.
 
-## Image standards
-- Hero landscapes: 2400px wide minimum, 16:9 or wider, WebP/AVIF preferred.
-- Raven hero portrait: transparent PNG/WebP, 1600px tall or larger, clean subject isolation.
-- Division photography: 1800px wide minimum, 16:9 crop, consistent cinematic grade.
-- Preserve original masters separately; serve optimized web derivatives.
-- Record photographer/source, license, alt text, asset ID and intended placement in the image register.
+### Current remote photographs
+
+1. **Numa Creek / Kootenay National Park, British Columbia** — Charles J. Sharp, 6 July 2026. [Original photograph](https://commons.wikimedia.org/wiki/File:Common_raven_(Corvus_corax_principalis)_Numa_Creek.jpg). Licensed CC BY-SA 4.0. Credit: “Common raven (Corvus corax principalis) Numa Creek” by Charles J. Sharp / Sharp Photography, used under CC BY-SA 4.0. [License](https://creativecommons.org/licenses/by-sa/4.0/).
+2. **Bodega Head State Park, California** — David Hofmann, 2009. [Original photograph](https://commons.wikimedia.org/wiki/File:Corvus_corax_by_David_Hofmann.jpg). Licensed CC BY 2.0. Credit: “Corvus corax” by David Hofmann, used under CC BY 2.0. [License](https://creativecommons.org/licenses/by/2.0/).
+3. **Baylands Nature Preserve, California** — Saiquaticlifeform, 16 August 2026. [Original photograph](https://commons.wikimedia.org/wiki/File:Common_Raven_(Corvus_corax)_perched_on_a_wooden_post.jpg). Dedicated under CC0 1.0. Attribution is not required but source is recorded here. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The CSS currently loads these images directly from Wikimedia Commons. An internet connection is required. Do not crop, recolor, retouch or redistribute the CC BY-SA / CC BY works without preserving the applicable license and attribution requirements. If the image files are later copied into this repository, preserve these credits and license links.
+
+## Official CrowRules originals still pending
+
+CR-HERO-001 and CR-RAV-001 are the requested official real-life CrowRules raven photographs. They have not yet been located as source image files in the available Library material. The Wikimedia images above are interim licensed wildlife photography and must not be described as CrowRules-owned photographs.
+
+## Brand assets
+
+- crowrules-wordmark.svg — silver/crimson corporate wordmark.
+- crowrules-monogram.svg — typographic CR monogram, no bird illustration.
+- raven-mark.svg — retired legacy illustration; not used by any page.
