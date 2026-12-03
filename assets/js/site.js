@@ -30,10 +30,16 @@
   };
   window.addEventListener('scroll', () => {
     updateProgress();
-  if (header) header.classList.toggle('scrolled', window.scrollY > 30);
     if (header) header.classList.toggle('scrolled', window.scrollY > 30);
   }, { passive: true });
   updateProgress();
+  if (header) header.classList.toggle('scrolled', window.scrollY > 30);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && megaWrap) {
+      megaWrap.classList.remove('open');
+      if (megaTrigger) megaTrigger.setAttribute('aria-expanded', 'false');
+    }
+  });
   const revealItems = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
