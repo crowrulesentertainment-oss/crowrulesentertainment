@@ -20,4 +20,4 @@ CR-HERO-001 and CR-RAV-001 are the requested official real-life CrowRules raven 
 
 - crowrules-wordmark.svg — silver/crimson corporate wordmark.
 - crowrules-monogram.svg — typographic CR monogram, no bird illustration.
-- raven-mark.svg — retired legacy illustration; not used by any page.
+- The old illustrated raven-mark.svg was deleted and is no longer part of the site.
