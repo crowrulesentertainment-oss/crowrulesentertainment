@@ -31,9 +31,9 @@ The homepage and universe directory also link to planned division pages that wil
 
 - `assets/css/site.css` — design tokens, responsive layouts, page styles and motion
 - `assets/js/site.js` — mobile navigation, mega-menu, scroll progress, reveal effects and dynamic copyright year
-- `assets/img/raven-mark.svg` — crowned raven crest refined to match the official CrowRules Raven Emblem artwork
+- `assets/img/crowrules-monogram.svg` — clean typographic CR monogram; no illustrated bird mark is used in the website identity
 - `assets/img/crowrules-wordmark.svg` — horizontal silver/crimson corporate wordmark
-- `assets/css/image-system.css` — centralized image tokens and page-by-page hero photography assignments
+- `assets/css/image-system.css` — centralized real-raven photography assignments for page heroes
 - `assets/img/README.md` — image provenance, sizing and official raven photography requirements
 
 ## Design principles
@@ -47,16 +47,16 @@ The homepage and universe directory also link to planned division pages that wil
 
 ## Image credits and production note
 
-The image system currently centralizes remote Unsplash landscape and production photography by page. Replace or approve each image for production and maintain an image-credit record where required. The Library contained the official CrowRules Entertainment Raven Emblem artwork, which informed the updated crest and wordmark. The separate real-life raven photographs identified as `CR-HERO-001` and `CR-RAV-001` were not found as source files during this milestone. Add those approved originals to `assets/img/` before calling the photographic integration complete. Remote scenery images require an internet connection.
+The corporate image system now uses real Common Raven (Corvus corax) photographs sourced from Wikimedia Commons, with page-specific photographic assignments. See assets/img/README.md for creator, source and license details. These are genuine wildlife photographs, not illustrations or AI-generated bird artwork. They are interim licensed photographs and are not represented as CrowRules-owned photography. The CrowRules originals CR-HERO-001 and CR-RAV-001 remain pending; replace the interim images when those approved originals are supplied. Remote scenery images require an internet connection.
 
 ## Phase 2.1 — Official Raven Photography & Brand Asset Integration
 
-- Refined the crowned raven crest in silver, crimson and black to align with the official CrowRules Raven Emblem artwork
+- Replaced the illustrated raven symbol with a clean typographic CR monogram and retained the silver/crimson corporate wordmark
 - Added a reusable horizontal `CROWRULES / ENTERTAINMENT` SVG wordmark
 - Applied the new crest and wordmark to all corporate page headers and footers
-- Added a centralized image token stylesheet with distinct image assignments for each corporate page
+- Added a centralized real-raven photo system with three genuine wildlife photographs assigned across corporate divisions
 - Added an asset register covering provenance, formats, sizing and photo placement
-- Official real-life raven photo files `CR-HERO-001` and `CR-RAV-001` remain outstanding; the located emblem is an illustration, not a photograph
+- Interim real-raven photography is in place; official CrowRules originals CR-HERO-001 and CR-RAV-001 remain outstanding
 
 ## Phase 2 — Premium Cinematic Experience
 
@@ -67,7 +67,7 @@ The image system currently centralizes remote Unsplash landscape and production 
 - Division-specific scenic hero photography and production showcase styling
 - Corporate newsroom landing page with company, platform and production categories
 
-The current SVG crest is a custom vector interpretation, not a photograph or a replacement for the official raven photography collection.
+The former illustrated SVG raven crest has been removed from the live page references. The current identity is typographic, with real raven photographs used in page imagery.
 
 ## Deployment safety
 
