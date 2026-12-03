@@ -60,7 +60,7 @@ The corporate image system now uses real Common Raven (Corvus corax) photographs
 
 ## Phase 2 — Premium Cinematic Experience
 
-- Custom silver/crimson raven crest SVG and cinematic brand treatment
+- Silver/crimson typographic brand treatment and cinematic experience
 - Short homepage opening sequence with reduced-motion bypass
 - Animated raven-mark glide and cinematic scroll/reveal effects
 - Shared multi-column mega-navigation with mobile expansion
