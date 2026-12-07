@@ -263,6 +263,7 @@
       <h1>Good to see you.</h1>
       <p id="signedInAs">Checking administrator access…</p>
       <div id="globalMessage" class="notice hidden" role="status"></div>
+      <div id="accessSummary" class="notice" role="status">Verifying division permissions…</div>
 
       <div class="stats">
         <div class="stat"><strong id="episodeCount">—</strong><span>Total episodes</span></div>
@@ -493,6 +494,7 @@
   let episodes = [];
   let crew = [];
   let submissions = [];
+  let adminAccess = { legacy:false, permissions:{} };
 
   // Shared Supabase Presence gives a live count of sessions currently on this admin page.
   function startLiveVisitorCounter() {
@@ -649,18 +651,30 @@
   }
 
   async function requireAdmin(user) {
-    const { data, error } = await client
-      .from("back_deck_admins")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
+    const { data, error } = await client.from("back_deck_admins").select("user_id").eq("user_id", user.id).maybeSingle();
     if (error) throw error;
-    if (!data) throw new Error("This account is signed in but is not authorized as a Back Deck Live administrator.");
+    if (data) { adminAccess = { legacy:true, permissions:{} }; return; }
+    const names = ["view_dashboard","manage_content","manage_people","manage_production","publish_content"];
+    const pairs = await Promise.all(names.map(async name => {
+      const result = await client.rpc("cr_user_has_division_permission", { p_division_slug:"back-deck-live", p_permission:name });
+      if (result.error) throw result.error;
+      return [name, result.data === true];
+    }));
+    adminAccess = { legacy:false, permissions:Object.fromEntries(pairs) };
+    if (!adminAccess.permissions.view_dashboard) throw new Error("No active Back Deck Live dashboard access. Ask a CrowRules platform administrator for view_dashboard permission.");
+  }
+
+  function can(permission) { return adminAccess.legacy || adminAccess.permissions[permission] === true; }
+  function applyPermissionUI() {
+    $("accessSummary").textContent = adminAccess.legacy ? "Legacy Back Deck administrator · Full access" : "CrowRules division access · " + Object.keys(adminAccess.permissions).filter(name => can(name)).join(" · ");
+    $("mainVideoManager").classList.toggle("hidden", !can("manage_content"));
+    $("episodeForm").closest(".panel").classList.toggle("hidden", !can("manage_content"));
+    $("crewForm").closest(".panel").classList.toggle("hidden", !can("manage_people"));
   }
 
   async function startDashboard(user) {
     currentUser = user;
+    applyPermissionUI();
     $("signedInAs").textContent = "Signed in as " + user.email;
     $("loginView").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
