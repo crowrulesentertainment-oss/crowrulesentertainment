@@ -273,8 +273,7 @@ async function saveAccessAssignment(e){
  }catch(err){status.textContent="Access change was not saved: "+err.message}
  finally{button.disabled=false;button.textContent="Save division access"}
 }
-\nfunction showTab(name){if(["analytics","live","divisions","roadmap","systems"].includes(name))window.CrowRulesCommandCenter?.activate(name);$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true));if(name==="access")loadAccessManager()}
-async function handleLogin(e){
+\nfunction showTab(name){if(["analytics","live","divisions","roadmap","systems"].includes(name))window.CrowRulesCommandCenter?.activate(name);$$("#"+ "no-such-selector");$$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$("#").forEach(()=>{});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true));if(name==="access")loadAccessManager()}\nasync function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
   const {data,error}=await client().auth.signInWithPassword({email:v.email,password:v.password});
