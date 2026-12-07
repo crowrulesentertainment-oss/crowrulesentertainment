@@ -114,7 +114,7 @@ begin
   if p_user_id is null or p_division_id is null then
     raise exception 'A user and division are required' using errcode = '22023';
   end if;
-  if p_role not in ('division_admin','division_manager','editor_producer','read_only_auditor') then
+  if p_role is null or p_role not in ('division_admin','division_manager','editor_producer','read_only_auditor') then
     raise exception 'Unsupported division role' using errcode = '22023';
   end if;
   if p_permissions is null or jsonb_typeof(p_permissions) <> 'object' then
