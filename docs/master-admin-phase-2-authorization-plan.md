@@ -13,11 +13,16 @@ Read-only inspection of the connected Supabase project confirmed:
 - `public.cr_admins` contains `user_id`, `role`, `is_active`, `created_at`, and `updated_at`.
 - `public.corporate_divisions` is the division registry. It contains identifiers, names, status, public URL, launch target, progress, readiness, milestones, blockers, and team needs.
 - The `corporate_divisions` management policy currently delegates to `recruitment_admin_access_check()`.
+- That helper delegates to the private `cr_platform_is_admin_lookup()` function. The current global check accepts trusted JWT `app_metadata.role` values `admin`, `owner`, or `super_admin`, or qualifying active records in `members`, `hub_admins`, and active `cr_admins`. This is a company-level gate, not a per-division capability matrix.
 - `public.admin_audit_log` has actor, action, entity, summary, before/after data, and timestamp fields, but its current browser-facing policy denies direct access to anon and authenticated clients.
 - Existing applications retain their own role tables and policies. Examples include `back_deck_admins`; other divisions have their own authorization logic.
 - Existing corporate administration already edits division readiness and roadmap records.
 
 These findings mean the master console must not assume that one global role automatically grants access to every division's private tables.
+
+## Authorization implication
+
+The existing global helper already uses trusted `app_metadata` and database-backed records rather than user-editable `user_metadata`. Preserve that behavior. Do not add division-manager/editor roles to the global super-admin helper: implement those as separately scoped assignments checked by each division's policies or trusted action endpoints. Company-level access and division-level capabilities must remain separate checks.
 
 ## Proposed role model
 
