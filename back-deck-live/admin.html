@@ -810,6 +810,7 @@
   $("mainVideoFile").addEventListener("change",previewMainVideo);
   $("reloadMainVideo").addEventListener("click",async()=>{try{await loadMainVideo();}catch(e){showMainVideoMessage("Could not load saved video: "+e.message,"error");}});
   $("saveMainVideo").addEventListener("click",async()=>{
+    if (!can("manage_content")) { showMainVideoMessage("Your assignment does not allow content management.","error"); return; }
     const button=$("saveMainVideo"); button.disabled=true; button.textContent="Publishing…";
     try {
       const type=$("mainVideoType").value; let videoUrl=null; let videoId=null;
@@ -887,6 +888,7 @@
   $("refreshEpisodes").addEventListener("click", loadEpisodes);
 
   $("episodesRows").addEventListener("click", async event => {
+    if (!can("manage_content")) { showMessage("Your assignment is read-only for episodes.","error"); return; }
     const edit = event.target.closest("[data-edit-episode]");
     const del = event.target.closest("[data-delete-episode]");
 
@@ -918,6 +920,7 @@
 
   $("episodeForm").addEventListener("submit", async event => {
     event.preventDefault();
+    if (!can("manage_content")) { showMessage("Your assignment does not allow episode changes.","error"); return; }
     const id = $("episodeId").value;
     const videoId = $("episodeVideo").value.trim();
 
@@ -996,6 +999,7 @@
   $("refreshCrew").addEventListener("click", loadCrew);
 
   $("crewRows").addEventListener("click", async event => {
+    if (!can("manage_people")) { showMessage("Your assignment is read-only for crew profiles.","error"); return; }
     const edit = event.target.closest("[data-edit-crew]");
     const del = event.target.closest("[data-delete-crew]");
 
@@ -1026,6 +1030,7 @@
 
   $("crewForm").addEventListener("submit", async event => {
     event.preventDefault();
+    if (!can("manage_people")) { showMessage("Your assignment does not allow crew changes.","error"); return; }
     const id = $("crewId").value;
 
     const payload = {
@@ -1094,6 +1099,7 @@
   $("refreshSubmissions").addEventListener("click", loadSubmissions);
 
   $("submissionRows").addEventListener("change", async event => {
+    if (!can("manage_content")) { showMessage("Your assignment is read-only for submissions.","error"); return; }
     const select = event.target.closest("[data-status-id]");
     if (!select) return;
 
@@ -1117,6 +1123,7 @@
   });
 
   $("submissionRows").addEventListener("click", async event => {
+    if (!can("manage_content")) { showMessage("Your assignment is read-only for submissions.","error"); return; }
     const del = event.target.closest("[data-delete-submission]");
     if (!del) return;
 
