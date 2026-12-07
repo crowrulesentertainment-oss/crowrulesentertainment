@@ -24,8 +24,8 @@ create policy cr_back_deck_schedule_assigned_read
   on public.back_deck_broadcast_schedule
   for select to authenticated
   using (
-    public.cr_user_has_division_permission('back-deck-live', 'view_dashboard')
-    or public.cr_user_has_division_permission('back-deck-live', 'manage_schedule')
+    (select public.cr_user_has_division_permission('back-deck-live', 'view_dashboard'))
+    or (select public.cr_user_has_division_permission('back-deck-live', 'manage_schedule'))
   );
 
 drop policy if exists cr_back_deck_schedule_assigned_manage
@@ -33,8 +33,8 @@ drop policy if exists cr_back_deck_schedule_assigned_manage
 create policy cr_back_deck_schedule_assigned_manage
   on public.back_deck_broadcast_schedule
   for all to authenticated
-  using (public.cr_user_has_division_permission('back-deck-live', 'manage_schedule'))
-  with check (public.cr_user_has_division_permission('back-deck-live', 'manage_schedule'));
+  using ((select public.cr_user_has_division_permission('back-deck-live', 'manage_schedule')))
+  with check ((select public.cr_user_has_division_permission('back-deck-live', 'manage_schedule')));
 
 -- Production planning: view_dashboard permits read-only access;
 -- manage_production permits CRUD on production episodes and tasks.
@@ -44,8 +44,8 @@ create policy cr_back_deck_production_episodes_assigned_read
   on public.back_deck_production_episodes
   for select to authenticated
   using (
-    public.cr_user_has_division_permission('back-deck-live', 'view_dashboard')
-    or public.cr_user_has_division_permission('back-deck-live', 'manage_production')
+    (select public.cr_user_has_division_permission('back-deck-live', 'view_dashboard'))
+    or (select public.cr_user_has_division_permission('back-deck-live', 'manage_production'))
   );
 
 drop policy if exists cr_back_deck_production_episodes_assigned_manage
@@ -53,8 +53,8 @@ drop policy if exists cr_back_deck_production_episodes_assigned_manage
 create policy cr_back_deck_production_episodes_assigned_manage
   on public.back_deck_production_episodes
   for all to authenticated
-  using (public.cr_user_has_division_permission('back-deck-live', 'manage_production'))
-  with check (public.cr_user_has_division_permission('back-deck-live', 'manage_production'));
+  using ((select public.cr_user_has_division_permission('back-deck-live', 'manage_production')))
+  with check ((select public.cr_user_has_division_permission('back-deck-live', 'manage_production')));
 
 drop policy if exists cr_back_deck_production_tasks_assigned_read
   on public.back_deck_production_tasks;
@@ -62,8 +62,8 @@ create policy cr_back_deck_production_tasks_assigned_read
   on public.back_deck_production_tasks
   for select to authenticated
   using (
-    public.cr_user_has_division_permission('back-deck-live', 'view_dashboard')
-    or public.cr_user_has_division_permission('back-deck-live', 'manage_production')
+    (select public.cr_user_has_division_permission('back-deck-live', 'view_dashboard'))
+    or (select public.cr_user_has_division_permission('back-deck-live', 'manage_production'))
   );
 
 drop policy if exists cr_back_deck_production_tasks_assigned_manage
@@ -71,7 +71,7 @@ drop policy if exists cr_back_deck_production_tasks_assigned_manage
 create policy cr_back_deck_production_tasks_assigned_manage
   on public.back_deck_production_tasks
   for all to authenticated
-  using (public.cr_user_has_division_permission('back-deck-live', 'manage_production'))
-  with check (public.cr_user_has_division_permission('back-deck-live', 'manage_production'));
+  using ((select public.cr_user_has_division_permission('back-deck-live', 'manage_production')))
+  with check ((select public.cr_user_has_division_permission('back-deck-live', 'manage_production')));
 
 commit;
