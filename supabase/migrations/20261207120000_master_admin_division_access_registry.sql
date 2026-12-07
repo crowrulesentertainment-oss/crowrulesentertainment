@@ -182,10 +182,44 @@ begin
 end;
 $function$;
 
-revoke all on function public.cr_admin_search_users(text) from public, anon;
+-- Shared authorization primitive for division policies. Existing RLS policies are
+-- intentionally NOT rewritten in this migration; each division must adopt this
+-- helper in a separately reviewed adapter migration before assignments grant access.
+create or replace function public.cr_user_has_division_permission(
+  p_division_slug text,
+  p_permission text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, auth, private
+as $function$
+  select auth.uid() is not null
+    and p_division_slug is not null
+    and p_permission = any(array[
+      'view_dashboard','view_reports','manage_content','publish_content',
+      'manage_production','manage_people','manage_schedule','manage_settings',
+      'manage_access','manage_finance'
+    ])
+    and (
+      private.cr_platform_is_admin_lookup()
+      or exists (
+        select 1
+        from public.cr_division_admin_assignments a
+        join public.corporate_divisions d on d.id = a.division_id
+        where a.user_id = auth.uid()
+          and a.is_active = true
+          and d.slug = p_division_slug
+          and a.permissions @> jsonb_build_object(p_permission, true)
+      )
+    );
+$function$;
+
+revoke all on function public.cr_user_has_division_permission(text, text) from public, anon;\nrevoke all on function public.cr_admin_search_users(text) from public, anon;
 revoke all on function public.cr_admin_list_access_assignments() from public, anon;
 revoke all on function public.cr_admin_set_division_access(uuid, uuid, text, jsonb, boolean) from public, anon;
-grant execute on function public.cr_admin_search_users(text) to authenticated;
+grant execute on function public.cr_user_has_division_permission(text, text) to authenticated;\ngrant execute on function public.cr_admin_search_users(text) to authenticated;
 grant execute on function public.cr_admin_list_access_assignments() to authenticated;
 grant execute on function public.cr_admin_set_division_access(uuid, uuid, text, jsonb, boolean) to authenticated;
 
