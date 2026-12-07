@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const STATUS_LABELS={new:"New",reviewing:"Reviewing",intro_requested:"Intro requested",conversation_scheduled:"Conversation scheduled",follow_up:"Follow-up",funding_pipeline:"Future funding pipeline",closed:"Closed",spam:"Spam"};
 const MEETING_LABELS={scheduled:"Scheduled",completed:"Completed",cancelled:"Cancelled",no_show:"No show"};
-let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},teamUserDirectory=[],companyCalendarEvents=[],calendarSourceEvents=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarDivisionFilter="",editingCalendarId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null;
+let db=null,currentUser=null,visionVideo=null,sitewideRows=[],editingSitewideId=null,editingAnnouncementId=null,dashboardAnalytics=[],dashboardEvents=[],dashboardRealtime=[],dashboardActivityRows=[],dashboardAnnouncements=[],dashboardOperations={},teamUserDirectory=[],companyCalendarEvents=[],calendarSourceEvents=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarDivisionFilter="",editingCalendarId=null,applications=[],interviews=[],positions=[],team=[],assignments=[],selectedApplication=null,editingTeamId=null,editingInterviewId=null,editingPositionId=null,editingAssignmentId=null,accessAssignments=[],accessDivisions=[],accessSearchResults=[],selectedAccessUser=null;
 function client(){if(!window.supabase?.createClient)throw Error("Supabase library did not load.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return db}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function date(v,withTime=true){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat(undefined,withTime?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d)}
@@ -191,7 +191,89 @@ function startPositionEdit(id){const x=positions.find(v=>v.id===id);if(!x)return
 function startAssignmentEdit(id){const x=assignments.find(v=>v.id===id);if(!x)return;editingAssignmentId=id;const f=$("#assignmentForm");for(const k of ["team_member_id","title","description","division","status","start_date","end_date"])if(f.elements[k])f.elements[k].value=x[k]??"";f.querySelector("[type=submit]").textContent="Save assignment changes";f.scrollIntoView({behavior:"smooth",block:"start"})}
 async function updateRow(table,id,patch,msg){const {error}=await client().from(table).update(patch).eq("id",id);if(error){notify("Update failed: "+error.message,true);return}notify(msg);await loadAll();if(selectedApplication)renderApplications()}
 async function deleteRow(table,id,confirmText){if(!window.confirm(confirmText))return;const {error}=await client().from(table).delete().eq("id",id);if(error){notify("Delete failed: "+error.message,true);return}notify("Record deleted.");await loadAll()}
-function showTab(name){if(["analytics","live","divisions","roadmap","systems"].includes(name))window.CrowRulesCommandCenter?.activate(name);$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true))}
+
+const ACCESS_PERMISSION_KEYS=["view_dashboard","view_reports","manage_content","publish_content","manage_production","manage_people","manage_schedule","manage_settings","manage_access","manage_finance"];
+function accessRoleAllows(role,key){
+ if(role==="read_only_auditor")return false;
+ if(["manage_access","manage_settings","manage_finance"].includes(key))return role==="division_admin";
+ if(key==="manage_people")return ["division_admin","division_manager"].includes(role);
+ if(["manage_content","publish_content","manage_production","manage_schedule"].includes(key))return ["division_admin","division_manager","editor_producer"].includes(role);
+ return true;
+}
+function syncAccessPermissionControls(){
+ const role=$("#accessRole")?.value||"read_only_auditor";
+ $("[data-access-permission]").forEach(el=>{const allowed=accessRoleAllows(role,el.dataset.accessPermission);el.disabled=!allowed;if(!allowed)el.checked=false;});
+}
+function resetAccessForm(){
+ const f=$("#accessAssignmentForm");if(!f)return;f.reset();f.elements.user_id.value="";f.elements.is_active.checked=true;
+ selectedAccessUser=null;$("#accessSelectedUser").textContent="No account selected.";
+ $("#accessFormStatus").textContent="";syncAccessPermissionControls();
+}
+function selectAccessUser(user){
+ selectedAccessUser=user;$("#accessUserId").value=user.user_id;
+ $("#accessSelectedUser").textContent="Selected: "+user.email+" · "+user.user_id;
+}
+async function searchAccessUsers(e){
+ e.preventDefault();const query=$("#accessSearchQuery").value.trim(),target=$("#accessSearchResults");
+ if(query.length<3){target.textContent="Enter at least 3 characters.";return}
+ target.innerHTML='<div class="empty">Searching authenticated accounts…</div>';
+ try{
+  const {data,error}=await client().rpc("cr_admin_search_users",{p_query:query});
+  if(error)throw error;accessSearchResults=data||[];
+  target.innerHTML=accessSearchResults.map((u,i)=>'<button type="button" class="access-search-result" data-access-user="'+i+'"><strong>'+esc(u.email||"Email unavailable")+'</strong><small>'+esc(u.user_id)+'</small></button>').join("")||'<div class="empty">No matching authenticated accounts found.</div>';
+  target.querySelectorAll("[data-access-user]").forEach(b=>b.addEventListener("click",()=>selectAccessUser(accessSearchResults[Number(b.dataset.accessUser)])));
+ }catch(err){target.innerHTML='<div class="empty">Account search unavailable: '+esc(err.message)+'<br>Confirm the reviewed database migration has been applied.</div>'}
+}
+function renderAccessAssignments(){
+ const target=$("#accessAssignmentList");if(!target)return;
+ $("#accessAssignmentCount").textContent=String(accessAssignments.length)+" assignments";
+ target.innerHTML=accessAssignments.map((a,i)=>'<article class="access-assignment"><div><strong>'+esc(a.email||"Unknown account")+'</strong><small>'+esc(a.division_name)+' · '+esc(a.division_slug)+'</small><small>'+esc(a.role.replaceAll("_"," "))+' · '+(a.is_active?"Active":"Inactive")+'</small></div><button type="button" class="btn btn-outline btn-small" data-edit-access="'+i+'">Edit</button></article>').join("")||'<div class="empty">No division access assignments exist yet.</div>';
+ target.querySelectorAll("[data-edit-access]").forEach(b=>b.addEventListener("click",()=>editAccessAssignment(accessAssignments[Number(b.dataset.editAccess)])));
+}
+function editAccessAssignment(a){
+ const f=$("#accessAssignmentForm");if(!f)return;
+ selectAccessUser({user_id:a.user_id,email:a.email});
+ f.elements.division_id.value=a.division_id;f.elements.role.value=a.role;f.elements.is_active.checked=!!a.is_active;
+ syncAccessPermissionControls();
+ $("[data-access-permission]").forEach(el=>{el.checked=!!a.permissions?.[el.dataset.accessPermission]&&!el.disabled;});
+ $("#accessFormStatus").textContent="Editing existing assignment for "+a.email+".";
+ f.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadAccessManager(){
+ const list=$("#accessAssignmentList");if(!list)return;
+ list.innerHTML='<div class="empty">Loading protected access directory…</div>';
+ try{
+  const [assignments,divisions]=await Promise.all([
+   client().rpc("cr_admin_list_access_assignments"),
+   client().from("corporate_divisions").select("id,name,slug").order("sort_order").order("division_number")
+  ]);
+  if(assignments.error)throw assignments.error;if(divisions.error)throw divisions.error;
+  accessAssignments=assignments.data||[];accessDivisions=divisions.data||[];
+  const select=$("#accessDivision"),current=select.value;
+  select.innerHTML='<option value="">Select a division</option>'+accessDivisions.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+  if(current)select.value=current;
+  renderAccessAssignments();syncAccessPermissionControls();
+  $("#accessFormStatus").textContent="Access directory refreshed.";
+ }catch(err){
+  list.innerHTML='<div class="empty">The protected access directory is not available: '+esc(err.message)+'<br>The Phase 2.2 database migration must be reviewed and applied before assignments can be managed.</div>';
+  $("#accessAssignmentCount").textContent="Unavailable";
+ }
+}
+async function saveAccessAssignment(e){
+ e.preventDefault();const f=e.currentTarget,status=$("#accessFormStatus");
+ const userId=f.elements.user_id.value,divisionId=f.elements.division_id.value,role=f.elements.role.value;
+ if(!userId||!divisionId){status.textContent="Select an account and a division first.";return}
+ const permissions={};$("[data-access-permission]").forEach(el=>{if(el.checked)permissions[el.dataset.accessPermission]=true});
+ const button=f.querySelector('[type="submit"]');button.disabled=true;button.textContent="Saving…";status.textContent="";
+ try{
+  const {error}=await client().rpc("cr_admin_set_division_access",{p_user_id:userId,p_division_id:divisionId,p_role:role,p_permissions:permissions,p_is_active:f.elements.is_active.checked});
+  if(error)throw error;
+  status.textContent="Division access saved and audit event recorded.";
+  await loadAccessManager();
+ }catch(err){status.textContent="Access change was not saved: "+err.message}
+ finally{button.disabled=false;button.textContent="Save division access"}
+}
+\nfunction showTab(name){if(["analytics","live","divisions","roadmap","systems"].includes(name))window.CrowRulesCommandCenter?.activate(name);$(".tab").forEach(t=>{const active=t.dataset.tab===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active))});$$(".panel-section").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="applications")renderApplications();if(name==="visionstudio")loadVisionStudio().catch(e=>notify(e.message,true));if(name==="people")renderPeople();if(name==="sitewide")loadSitewide().catch(e=>notify(e.message,true));if(name==="access")loadAccessManager()}
 async function handleLogin(e){
  e.preventDefault();const f=e.currentTarget,v=formObject(f);const status=$("#loginStatus"),button=f.querySelector("button");button.disabled=true;button.textContent="Checking access…";status.textContent="";
  try{
@@ -597,7 +679,7 @@ function wireCalendar(){
 }
 function wireForms(){
  wireCalendar();$("#announcementForm").addEventListener("submit",saveAnnouncement);$("#announcementCancel").addEventListener("click",resetAnnouncementForm);$("#refreshDashboard").addEventListener("click",()=>loadDashboard().then(()=>notify("Company dashboard refreshed.")).catch(e=>notify(e.message,true)));resetAnnouncementForm();$("#sitewideForm").addEventListener("submit",saveSitewide);$("#universalNoticeForm").addEventListener("submit",saveUniversalNotice);$("#universalNoticeReload").addEventListener("click",()=>loadUniversalNotice().catch(e=>$("#universalNoticeFormStatus").textContent="Load failed: "+e.message));$("#universalNoticeDisable").addEventListener("click",disableUniversalNotice);$("#sitewideCancel").addEventListener("click",resetSitewideForm);$("#sitewideRefresh").addEventListener("click",()=>loadSitewide().catch(e=>notify(e.message,true)));$("#peopleRefresh").addEventListener("click",()=>loadAll().then(()=>notify("People directory refreshed.")).catch(e=>notify(e.message,true)));$("#peopleSearch").addEventListener("input",renderPeople);$("#peopleTypeFilter").addEventListener("change",renderPeople);$("#peopleStatusFilter").addEventListener("change",renderPeople);
- $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
+ $("#accessSearchForm").addEventListener("submit",searchAccessUsers);$("#accessAssignmentForm").addEventListener("submit",saveAccessAssignment);$("#accessRole").addEventListener("change",syncAccessPermissionControls);$("#accessRefresh").addEventListener("click",loadAccessManager);$("#accessReset").addEventListener("click",resetAccessForm);\n $("#visionContentForm").addEventListener("submit",saveVisionStudio);$("#visionContentReload").addEventListener("click",loadVisionStudio);$("#refreshVisionLeads").addEventListener("click",loadVisionLeads);
  $("#visionVideoForm").addEventListener("submit",saveVisionVideo);$("#visionVideoUrl").addEventListener("input",updateVisionPreview);$("#visionVideoTitle").addEventListener("input",updateVisionPreview);$("#visionVideoReset").addEventListener("click",loadVisionVideo);
  $("#loginForm").addEventListener("submit",handleLogin);$("#logoutButton").addEventListener("click",handleLogout);$("#cancelTeamEdit").addEventListener("click",cancelTeamEdit);
  $$(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
