@@ -1,78 +1,71 @@
-# Phase 2.3 — First Division Permission Integration: Back Deck Live
+# Phase 2.3 — Back Deck Live permission adapter
 
-Status: staged for review on `master-admin-control-room`. Neither the prerequisite registry migration nor this adapter has been applied to the connected production Supabase project.
+Status: staged for review on `master-admin-control-room`. Neither this adapter nor the prerequisite central assignment registry migration has been applied to production Supabase.
 
-## Why Back Deck Live was selected
+## Verified native admin surface
 
-The current schema has a distinct `back_deck_admins` membership table and clear RLS policies for:
-- broadcast schedule management;
-- production episode and task management;
-- public reads of published episodes/crew and featured broadcast content;
-- restricted tables that explicitly deny API access.
+Inspection of `back-deck-live/admin.html` confirmed the existing native dashboard uses these tables:
+- `back_deck_episodes` — episode creation, editing, deletion and publication fields;
+- `back_deck_crew` — crew profile management;
+- `back_deck_submissions` — submission review, status changes, notes and deletion;
+- `back_deck_main_video` — main player configuration.
 
-The first adapter is deliberately limited to three operational tables where the intended capabilities map cleanly to existing administrative workflows.
-
-Division registry slug: `back-deck-live`.
+The native page currently authorizes access by checking membership in `back_deck_admins`. The live database RLS policies likewise use that table for existing admin write access. This phase does not remove or weaken those legacy checks.
 
 ## Permission mapping
 
-| Table | Read capability | Write capability |
+| Native admin area / table | Read | Write |
 | --- | --- | --- |
-| `back_deck_broadcast_schedule` | `view_dashboard` or `manage_schedule` | `manage_schedule` |
-| `back_deck_production_episodes` | `view_dashboard` or `manage_production` | `manage_production` |
-| `back_deck_production_tasks` | `view_dashboard` or `manage_production` | `manage_production` |
+| Episodes — `back_deck_episodes` | `view_dashboard` or `manage_content` | `manage_content` |
+| Crew profiles — `back_deck_crew` | `view_dashboard` or `manage_people` | `manage_people` |
+| Submissions — `back_deck_submissions` | `view_dashboard` or `manage_content` | `manage_content` |
+| Main player — `back_deck_main_video` | `view_dashboard` or `manage_content` | `manage_content` |
 
-The adapter adds separate SELECT and ALL policies. PostgreSQL's default permissive policy behavior means these new policies add scoped access without removing the existing `back_deck_admins` policy paths. Existing company-admin read policies remain unchanged.
+The migration creates separate SELECT and ALL policies on these four verified tables. Existing permissive policies remain in force, including:
+- `back_deck_admins` based policies for current admins;
+- public SELECT access to published episodes and crew;
+- public SELECT access to main video settings;
+- the anonymous INSERT policy for validated public submissions.
+
+The adapter does not add table grants or modify existing policies. It does not yet enforce distinct column-level permissions for publishing versus ordinary episode editing; that requires a separate design because RLS controls rows, not individual columns.
 
 ## Explicitly out of scope
 
 - No changes to `back_deck_admins` or its membership data.
-- No changes to public published-content read policies.
-- No changes to submissions, polls, votes, guest profiles, stories, map locations, spotlights, or challenge tables.
-- No new table grants; the adapter relies on existing authenticated grants and RLS.
-- No changes to authentication, global administrator checks, or service-role usage.
-- No production migration application or production activation.
+- No changes to existing public read or public submission policies.
+- No changes to other Back Deck tables or storage.
+- No changes to global administrator checks, Auth, service-role use, or production data.
+- No production migration application or activation.
 
-## Dependency and rollout order
+## Important integration gap
 
-1. Review and apply `20261207120000_master_admin_division_access_registry.sql` in a controlled environment.
-2. Verify the registry RPCs and `cr_user_has_division_permission` function.
-3. Review and apply `20261207150000_back_deck_live_division_permission_adapter.sql`.
-4. Test with dedicated authenticated test accounts and the RLS test matrix below.
-5. Only after successful testing, connect Back Deck Live's own admin UI to the central access assignment flow.
-
-The adapter has a preflight guard and aborts if the shared helper or any target table is missing.
+The native `back-deck-live/admin.html` page currently requires a matching row in `back_deck_admins` before showing the dashboard. Therefore, central division assignments alone will NOT yet let a newly assigned user sign in to that page. The next UI integration phase must:
+1. accept a verified active central `view_dashboard` assignment as an alternative to legacy admin membership;
+2. preserve existing `back_deck_admins` access;
+3. gate episode, crew, submissions and player controls according to their corresponding capabilities;
+4. handle RLS-denied data gracefully rather than treating a denied section as an application-wide failure;
+5. add tests for legacy admins, central read-only users, content managers, people managers, inactive assignments and unrelated division assignments.
 
 ## Required RLS verification matrix
 
-Use dedicated test accounts. Assign each account only the stated capability for the Back Deck Live division.
+Use dedicated authenticated test accounts after both migrations are installed in a test database.
 
-| Test identity | Expected SELECT | Expected write |
-| --- | --- | --- |
-| No division assignment | Denied by these new policies | Denied by these new policies |
-| `view_dashboard` | Allowed on all three target tables | Denied |
-| `manage_schedule` | Allowed on schedule | Allowed on schedule only |
-| `manage_production` | Allowed on production episodes/tasks | Allowed on production episodes/tasks only |
-| Inactive assignment | Denied by these new policies | Denied by these new policies |
-| Assignment for another division | Denied by these new policies | Denied by these new policies |
-| Existing `back_deck_admins` member | Existing access remains | Existing access remains |
-| Trusted company administrator | Existing company-admin access remains | No new write permission from the company-admin read policies |
+| Test identity | Episodes | Crew | Submissions | Main player |
+| --- | --- | --- | --- | --- |
+| No assignment | Existing public published rows only | Existing public published rows only | No private read/write | Existing public read only |
+| `view_dashboard` | Read | Read | Read | Read |
+| `manage_content` | Read/write | No additional access | Read/write | Read/write |
+| `manage_people` | No additional access | Read/write | No additional access | No additional access |
+| Inactive/wrong-division assignment | No new access | No new access | No new access | No new access |
+| Existing `back_deck_admins` member | Existing full access remains | Existing full access remains | Existing full access remains | Existing full access remains |
 
-Important: a user's other independent policies may still grant access. In particular, the legacy `back_deck_admins` policy remains intentionally active. Tests must account for all policies on each table, not just the newly added policies.
+Remember that policies are permissive by default: any other applicable policy may independently allow access. Test effective access across all policies, not only the new adapter policies.
 
-## Acceptance checks before production
+## Rollout order
 
-- Confirm helper function and prerequisite registry migration are installed in the test database.
-- Confirm all six policies exist with the intended command and expressions.
-- Confirm no anon grants were introduced.
-- Confirm read-only assignments cannot insert, update, or delete.
-- Confirm schedule capability does not authorize production-table writes.
-- Confirm production capability does not authorize schedule writes.
-- Confirm inactive and wrong-division assignments do not grant access.
-- Confirm existing Back Deck admins retain their prior behavior.
-- Confirm public published-content reads remain unchanged.
-- Review Supabase Security Advisors after the migration is applied in a test environment.
-
-## Known limitation
-
-This phase secures database access for the three mapped workflows. It does not yet expose administrative controls in the Back Deck Live master-admin panel, nor does it guarantee that every Back Deck Live page or API uses only these tables. The remaining division tables require separate inventory and capability mapping before they can be integrated.
+1. Review and apply the central assignment registry migration in a test database.
+2. Verify its RPCs and `cr_user_has_division_permission(text,text)` helper.
+3. Review and apply this Back Deck Live adapter in that test database.
+4. Verify all eight policies and run the matrix above.
+5. Implement native dashboard sign-in and capability gating in the following phase.
+6. Only after successful tests should this be considered for production rollout.
