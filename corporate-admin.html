@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/recruitment-admin.css?v=20261129-reminders-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script src="js/recruitment-admin.js?v=20261129-command-center-v2" defer></script>
+<script src="js/recruitment-admin.js?v=20261207-access-manager-v1" defer></script>
 <script src="js/executive-command-center.js?v=20261129-v8" defer></script>
 <script src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-notifications.js?v=7" defer></script>
 <link rel="stylesheet" href="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/assets/css/universal-admin-theme.css?v=20261112">
@@ -30,7 +30,7 @@
 <div class="welcome-row"><div><p class="eyebrow">CROWRULES ENTERTAINMENT · TACOMA, WASHINGTON</p><h1>Company <span>Control Room</span></h1><p id="signedInLabel" class="muted"></p></div><div class="welcome-tools"><div class="welcome-badge"><span class="pulse"></span> ADMIN SESSION VERIFIED</div><button id="refreshAllData" class="btn btn-outline" type="button">↻ Refresh all data</button></div></div>
 <div class="notice"><strong>Recruitment status:</strong> CrowRules is currently building its future team. No paid positions are currently funded. This workspace tracks expressions of interest, planning and conversations; it does not create work assignments or promise future compensation.</div>
 <nav class="tabs" aria-label="Admin sections">
-<button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="analytics">Analytics</button><button class="tab" data-tab="live">Live visitors</button><button class="tab" data-tab="divisions">Divisions</button><button class="tab" data-tab="roadmap">Development roadmap</button><button class="tab" data-tab="systems">Systems health</button><button class="tab" data-tab="applications">Applicants <span id="applicantCount" class="count">0</span></button><button class="tab" data-tab="interviews">Interviews</button><button class="tab" data-tab="positions">Position planner</button><button class="tab" data-tab="team">Team profiles</button><button class="tab" data-tab="assignments">Assignments</button><button class="tab" data-tab="visionvideo">Vision video</button><button class="tab" data-tab="orgchart">Organization chart</button><button class="tab" data-tab="visionstudio">Vision Studio</button><button class="tab" data-tab="people">Staff & volunteers</button><button class="tab" data-tab="sitewide">Sitewide CMS</button>
+<button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="analytics">Analytics</button><button class="tab" data-tab="live">Live visitors</button><button class="tab" data-tab="divisions">Divisions</button><button class="tab" data-tab="roadmap">Development roadmap</button><button class="tab" data-tab="systems">Systems health</button><button class="tab" data-tab="applications">Applicants <span id="applicantCount" class="count">0</span></button><button class="tab" data-tab="interviews">Interviews</button><button class="tab" data-tab="positions">Position planner</button><button class="tab" data-tab="team">Team profiles</button><button class="tab" data-tab="assignments">Assignments</button><button class="tab" data-tab="visionvideo">Vision video</button><button class="tab" data-tab="orgchart">Organization chart</button><button class="tab" data-tab="visionstudio">Vision Studio</button><button class="tab" data-tab="people">Staff & volunteers</button><button class="tab" data-tab="sitewide">Sitewide CMS</button><button class="tab" data-tab="access">Administrator access</button>
 </nav>
 <div id="globalStatus" class="global-status" role="status" aria-live="polite"></div>
 
@@ -182,7 +182,51 @@
  <article class="surface"><div class="surface-head"><div><p class="eyebrow">COMPANY OPERATIONS</p><h2>Executive checklist</h2></div></div><div class="cc-checklist"><div><strong>Audience measurement</strong><span>Privacy-minimal analytics, deduplicated events and consistent session windows.</span></div><div><strong>Division readiness</strong><span>Technical, content, staffing and launch readiness tracked separately.</span></div><div><strong>Recruitment</strong><span>Existing candidate workflow and administrator-only records retained.</span></div><div><strong>Vision Studio</strong><span>Existing public Vision content editor and publishing workflow retained.</span></div><div><strong>Infrastructure</strong><span>Existing Supabase authentication and row-level security remain the access boundary.</span></div></div></article>
 </section>
 
-<footer class="admin-footer"><span>CROWRULES ENTERTAINMENT · PRIVATE RECRUITMENT SYSTEM</span><a href="recruitment.html">Public recruitment page ↗</a></footer>
+
+<section class="panel-section" id="panel-access">
+ <div class="section-toolbar"><div><p class="eyebrow">COMPANY SECURITY · DIVISION SCOPES</p><h2>Administrator & Division Access</h2><p class="muted">Assign an authenticated account to a division with explicit capabilities. Changes are recorded in the protected company audit log.</p></div><button class="btn btn-outline" id="accessRefresh" type="button">↻ Refresh access</button></div>
+ <div class="notice"><strong>Security boundary:</strong> This manager only creates scoped assignments. It does not grant global company-owner status, change the existing <code>cr_admins</code> records, or bypass a division's own RLS policies. The database migration must be applied before these controls become available.</div>
+ <div class="content-grid">
+  <article class="surface form-surface">
+   <h3>Find an account</h3>
+   <form id="accessSearchForm">
+    <label>Account email<input id="accessSearchQuery" name="query" type="search" minlength="3" maxlength="254" required placeholder="Search by email address"></label>
+    <button class="btn btn-outline" type="submit">Search accounts</button>
+   </form>
+   <div id="accessSearchResults" class="access-search-results"><div class="empty">Search for an existing authenticated account to begin.</div></div>
+   <form id="accessAssignmentForm">
+    <h3>Division assignment</h3>
+    <p id="accessSelectedUser" class="muted small">No account selected.</p>
+    <input type="hidden" name="user_id" id="accessUserId">
+    <label>Division<select name="division_id" id="accessDivision" required><option value="">Select a division</option></select></label>
+    <label>Division role<select name="role" id="accessRole" required><option value="division_admin">Division Administrator</option><option value="division_manager">Division Manager</option><option value="editor_producer">Editor / Producer</option><option value="read_only_auditor">Read Only / Auditor</option></select></label>
+    <div class="access-permissions"><strong>Explicit capabilities</strong>
+     <div class="access-permission-grid">
+      <label><input type="checkbox" data-access-permission="view_dashboard"> View dashboard</label>
+      <label><input type="checkbox" data-access-permission="view_reports"> View reports</label>
+      <label><input type="checkbox" data-access-permission="manage_content"> Manage content</label>
+      <label><input type="checkbox" data-access-permission="publish_content"> Publish content</label>
+      <label><input type="checkbox" data-access-permission="manage_production"> Manage production</label>
+      <label><input type="checkbox" data-access-permission="manage_people"> Manage people</label>
+      <label><input type="checkbox" data-access-permission="manage_schedule"> Manage schedule</label>
+      <label><input type="checkbox" data-access-permission="manage_settings"> Manage settings</label>
+      <label><input type="checkbox" data-access-permission="manage_access"> Manage division access</label>
+      <label><input type="checkbox" data-access-permission="manage_finance"> Manage finance</label>
+     </div>
+     <small class="muted">Higher-risk capabilities are limited by role and checked again by the database. All capabilities start disabled.</small>
+    </div>
+    <label class="check-label"><input type="checkbox" name="is_active" id="accessIsActive" checked> Assignment is active</label>
+    <div class="team-form-actions"><button class="btn btn-primary" type="submit">Save division access</button><button class="btn btn-outline" id="accessReset" type="button">Clear form</button></div>
+    <p id="accessFormStatus" class="status-message" role="status" aria-live="polite"></p>
+   </form>
+  </article>
+  <article class="surface">
+   <div class="surface-head"><div><p class="eyebrow">CURRENT ASSIGNMENTS</p><h3>Division access directory</h3></div><span class="pill" id="accessAssignmentCount">—</span></div>
+   <div id="accessAssignmentList" class="access-assignment-list"><div class="empty">Load assignments to view current access.</div></div>
+  </article>
+ </div>
+</section>
+\n<footer class="admin-footer"><span>CROWRULES ENTERTAINMENT · PRIVATE RECRUITMENT SYSTEM</span><a href="recruitment.html">Public recruitment page ↗</a></footer>
 </section>
 </main>
 </body></html>
