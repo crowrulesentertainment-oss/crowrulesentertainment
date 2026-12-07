@@ -867,8 +867,7 @@
         <td><span class="status">${item.is_published ? "Published" : "Draft"}</span><br><span class="muted">${safe(formatDate(item.published_at))}</span></td>
         <td><span class="status">${item.show_in_main_player !== false ? "Included" : "Hidden"}</span></td>
         <td><div class="toolbar">
-          <button class="btn small" data-edit-episode="${safe(item.id)}" type="button">Edit</button>
-          <button class="btn small danger" data-delete-episode="${safe(item.id)}" type="button">Delete</button>
+          ${can("manage_content") ? `<button class="btn small" data-edit-episode="${safe(item.id)}" type="button">Edit</button><button class="btn small danger" data-delete-episode="${safe(item.id)}" type="button">Delete</button>` : `<span class="muted">Read only</span>`}
         </div></td>
       </tr>`).join("") : `<tr><td colspan="5">No episodes yet. Add your first episode above.</td></tr>`;
   }
@@ -883,8 +882,8 @@
     $("episodeCancel").classList.add("hidden");
   }
 
-  $("episodeReset").addEventListener("click", resetEpisodeForm);
-  $("episodeCancel").addEventListener("click", resetEpisodeForm);
+  $("episodeReset").addEventListener("click", () => { if (can("manage_content")) resetEpisodeForm(); });
+  $("episodeCancel").addEventListener("click", () => { if (can("manage_content")) resetEpisodeForm(); });
   $("refreshEpisodes").addEventListener("click", loadEpisodes);
 
   $("episodesRows").addEventListener("click", async event => {
@@ -979,8 +978,7 @@
         <td>${safe(item.role)}</td>
         <td><span class="status">${item.is_published ? "Published" : "Draft"}</span></td>
         <td><div class="toolbar">
-          <button class="btn small" data-edit-crew="${safe(item.id)}" type="button">Edit</button>
-          <button class="btn small danger" data-delete-crew="${safe(item.id)}" type="button">Delete</button>
+          ${can("manage_people") ? `<button class="btn small" data-edit-crew="${safe(item.id)}" type="button">Edit</button><button class="btn small danger" data-delete-crew="${safe(item.id)}" type="button">Delete</button>` : `<span class="muted">Read only</span>`}
         </div></td>
       </tr>`).join("") : `<tr><td colspan="4">No crew profiles yet. Add a profile above.</td></tr>`;
   }
@@ -994,8 +992,8 @@
     $("crewCancel").classList.add("hidden");
   }
 
-  $("crewReset").addEventListener("click", resetCrewForm);
-  $("crewCancel").addEventListener("click", resetCrewForm);
+  $("crewReset").addEventListener("click", () => { if (can("manage_people")) resetCrewForm(); });
+  $("crewCancel").addEventListener("click", () => { if (can("manage_people")) resetCrewForm(); });
   $("refreshCrew").addEventListener("click", loadCrew);
 
   $("crewRows").addEventListener("click", async event => {
@@ -1085,13 +1083,13 @@
         <td><span class="status">${safe(item.submission_type)}</span><p>${safe(item.message)}</p></td>
         <td>
           <label class="hidden" for="status-${safe(item.id)}">Submission status</label>
-          <select id="status-${safe(item.id)}" data-status-id="${safe(item.id)}" aria-label="Status for ${safe(item.name)}">
+          <select id="status-${safe(item.id)}" data-status-id="${safe(item.id)}" aria-label="Status for ${safe(item.name)}" ${can("manage_content") ? "" : "disabled"}>
             ${["new","reviewing","contacted","resolved","spam","archived"].map(s =>
               `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`
             ).join("")}
           </select>
         </td>
-        <td><button class="btn small danger" data-delete-submission="${safe(item.id)}" type="button">Delete</button></td>
+        <td>${can("manage_content") ? `<button class="btn small danger" data-delete-submission="${safe(item.id)}" type="button">Delete</button>` : `<span class="muted">Read only</span>`}</td>
       </tr>`).join("") : `<tr><td colspan="5">No submissions match this filter.</td></tr>`;
   }
 
