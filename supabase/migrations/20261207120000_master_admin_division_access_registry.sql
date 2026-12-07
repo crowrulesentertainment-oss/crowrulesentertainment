@@ -216,10 +216,12 @@ as $function$
     );
 $function$;
 
-revoke all on function public.cr_user_has_division_permission(text, text) from public, anon;\nrevoke all on function public.cr_admin_search_users(text) from public, anon;
+revoke all on function public.cr_user_has_division_permission(text, text) from public, anon;
+revoke all on function public.cr_admin_search_users(text) from public, anon;
 revoke all on function public.cr_admin_list_access_assignments() from public, anon;
 revoke all on function public.cr_admin_set_division_access(uuid, uuid, text, jsonb, boolean) from public, anon;
-grant execute on function public.cr_user_has_division_permission(text, text) to authenticated;\ngrant execute on function public.cr_admin_search_users(text) to authenticated;
+grant execute on function public.cr_user_has_division_permission(text, text) to authenticated;
+grant execute on function public.cr_admin_search_users(text) to authenticated;
 grant execute on function public.cr_admin_list_access_assignments() to authenticated;
 grant execute on function public.cr_admin_set_division_access(uuid, uuid, text, jsonb, boolean) to authenticated;
 
