@@ -13,7 +13,7 @@ select
   p.prosecdef as security_definer,
   p.provolatile as volatility,
   p.proconfig as function_settings,
-  pg_get_function_acl(p.oid) as function_acl,
+  p.proacl::text as function_acl,
   pg_get_functiondef(p.oid) as function_definition
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
@@ -28,8 +28,7 @@ select
   has_schema_privilege('anon', n.oid, 'CREATE') as anon_create,
   has_schema_privilege('authenticated', n.oid, 'USAGE') as authenticated_usage,
   has_schema_privilege('authenticated', n.oid, 'CREATE') as authenticated_create,
-  has_schema_privilege('public', n.oid, 'USAGE') as public_usage,
-  has_schema_privilege('public', n.oid, 'CREATE') as public_create
+  n.nspacl::text as schema_acl
 from pg_namespace n
 where n.nspname in ('public','private');
 
