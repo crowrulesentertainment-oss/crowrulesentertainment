@@ -44,4 +44,4 @@
 
 ## Rollout boundary
 
-No database migration is applied, no production site is activated, and PR #20 is not merged by this phase. Validate against a staging project after the Phase 2.2 and 2.3 migrations have been separately reviewed and applied there.
+No database migration is applied and no production site is activated by this phase. PR #20 (the master-admin foundation and Phase 2.2/2.3 preparation) was already merged before this Phase 2.4 follow-up. This native integration remains a separate review change. Validate against a staging project after the Phase 2.2 and 2.3 migrations have been separately reviewed and applied there.
