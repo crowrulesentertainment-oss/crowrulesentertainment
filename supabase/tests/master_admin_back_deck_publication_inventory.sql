@@ -65,13 +65,13 @@ select
   con.contype as constraint_type,
   pg_get_constraintdef(con.oid, true) as definition
 from pg_constraint con
-where con.conrelid in (
-  'public.back_deck_episodes'::regclass,
-  'public.back_deck_crew'::regclass,
-  'public.back_deck_submissions'::regclass,
-  'public.back_deck_main_video'::regclass,
-  'public.admin_audit_log'::regclass
-)
+where con.conrelid = any(array_remove(array[
+  to_regclass('public.back_deck_episodes'),
+  to_regclass('public.back_deck_crew'),
+  to_regclass('public.back_deck_submissions'),
+  to_regclass('public.back_deck_main_video'),
+  to_regclass('public.admin_audit_log')
+], null))
 order by con.conrelid::regclass::text, con.conname;
 
 -- 7) Triggers and trigger functions on relevant tables.
@@ -86,13 +86,13 @@ select
 from pg_trigger t
 join pg_proc p on p.oid = t.tgfoid
 where not t.tgisinternal
-  and t.tgrelid in (
-    'public.back_deck_episodes'::regclass,
-    'public.back_deck_crew'::regclass,
-    'public.back_deck_submissions'::regclass,
-    'public.back_deck_main_video'::regclass,
-    'public.admin_audit_log'::regclass
-  )
+  and t.tgrelid = any(array_remove(array[
+    to_regclass('public.back_deck_episodes'),
+    to_regclass('public.back_deck_crew'),
+    to_regclass('public.back_deck_submissions'),
+    to_regclass('public.back_deck_main_video'),
+    to_regclass('public.admin_audit_log')
+  ], null))
 order by t.tgrelid::regclass::text, t.tgname;
 
 -- 8) Relevant authorization function definitions, owners, search_path settings, and ACLs.
@@ -140,14 +140,14 @@ order by n.nspname, p.proname, function_signature::text, grantee;
 -- 10) Schema exposure and usage/create grants for public/private.
 select
   n.nspname as schema_name,
-  coalesce(r.rolname, 'PUBLIC') as grantee,
-  has_schema_privilege(r.oid, n.oid, 'USAGE') as has_usage,
-  has_schema_privilege(r.oid, n.oid, 'CREATE') as has_create
+  pg_get_userbyid(n.nspowner) as owner_name,
+  n.nspacl as raw_schema_acl,
+  has_schema_privilege('anon', n.oid, 'USAGE') as anon_usage,
+  has_schema_privilege('authenticated', n.oid, 'USAGE') as authenticated_usage,
+  has_schema_privilege('service_role', n.oid, 'USAGE') as service_role_usage
 from pg_namespace n
-cross join (select oid, rolname from pg_roles where rolname in ('anon','authenticated','service_role')
-            union all select 0::oid, 'PUBLIC') r
 where n.nspname in ('public','private')
-order by n.nspname, grantee;
+order by n.nspname;
 
 -- 11) Admin audit log policies/grants and assignment registry presence.
 select
