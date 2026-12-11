@@ -65,7 +65,7 @@ function wire(){
  $$("[data-cancel]").filter(b=>["eventForm","milestoneForm"].includes(b.dataset.cancel)).forEach(b=>b.onclick=()=>$("#"+b.dataset.cancel).hidden=true);
  $("#generateReport").onclick=()=>{$("#weeklyReport").value=report();$("#copyReport").disabled=false;$("#downloadReport").disabled=false;note("Weekly report generated from live Mission Control records.");};
  $("#copyReport").onclick=async()=>{try{await navigator.clipboard.writeText($("#weeklyReport").value);note("Report copied to clipboard.");}catch(e){note("Clipboard access unavailable. Select and copy the report text.",true);}};
- $("#downloadReport").onclick=()=>{const blob=new Blob([$("#weeklyReport").value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-weekly-report-"+day()+".txt";a.click();URL.revokeObjectURL(url);};
+ $("#downloadReport").onclick=()=>{const blob=new Blob([$("#weeklyReport").value],{type:"text/plain;charset=utf-8"}),url=window.URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-weekly-report-"+day()+".txt";a.click();window.URL.revokeObjectURL(url);};
 }
 async function init(){wire();try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;const a=await db.rpc("cr_platform_is_admin");if(a.error||a.data!==true)return;await load();}}catch(e){note(e.message,true);}
  db.auth.onAuthStateChange(async(_event,session)=>{if(session&&session.user){user=session.user;try{const a=await db.rpc("cr_platform_is_admin");if(a.data===true)await load();}catch(e){note(e.message,true);}}});
