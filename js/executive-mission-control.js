@@ -15,8 +15,8 @@ function showWorkspace(){ $("#login").hidden=true;$("#workspace").hidden=false;$
 async function authorize(session){
  user=session.user;
  // The existing guarded registry RPC verifies platform-admin status on the server.
- const {error}=await client().rpc("cr_admin_list_access_assignments");
- if(error)throw new Error("This account does not have platform administrator access.");
+ const {data,error}=await client().rpc("cr_platform_is_admin");
+ if(error||data!==true)throw new Error("This account does not have platform administrator access.");
  showWorkspace();
  await loadAll();
 }
