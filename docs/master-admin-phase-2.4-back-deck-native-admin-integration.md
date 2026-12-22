@@ -45,3 +45,15 @@
 ## Rollout boundary
 
 No database migration is applied and no production site is activated by this phase. PR #20 (the master-admin foundation and Phase 2.2/2.3 preparation) was already merged before this Phase 2.4 follow-up. This native integration remains a separate review change. Validate against a staging project after the Phase 2.2 and 2.3 migrations have been separately reviewed and applied there.
+
+## Phase 2.5 hardening follow-up
+
+- Episode Edit/Delete row actions are now omitted unless `manage_content` is granted.
+- Crew Edit/Delete row actions are now omitted unless `manage_people` is granted.
+- Submission status selectors are disabled and submission Delete actions are omitted unless `manage_content` is granted.
+- Episode and crew reset/cancel handlers are guarded by their corresponding capability.
+- Existing event-handler guards remain in place as defense in depth.
+
+### Verification status
+
+Source-level review confirms that the dashboard checks the central `view_dashboard` permission before `startDashboard`, and that episode, crew, submission, and main-video writes have client-side capability guards. This is not a substitute for browser and database integration tests. No authenticated staging identities or staging database were used in this pass; therefore no live RLS allow/deny outcomes are claimed. The role matrix above remains the required staging acceptance test.
