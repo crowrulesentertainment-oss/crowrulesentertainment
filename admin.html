@@ -138,22 +138,29 @@ async function restoreWorkspace(){const saved=sessionStorage.getItem("cr-univers
 const authGate=$("authGate"),adminShell=$("adminShell"),authError=$("authError"),loginForm=$("universalLoginForm");
 function showLogin(message){adminShell.hidden=true;authGate.hidden=false;frame.src="about:blank";frame.dataset.current="";authError.textContent=message||"";$("topConnection").textContent="Sign in required";setHealth("supabaseState","pending","Waiting for sign-in");setHealth("identityState","pending","Not signed in");setHealth("adminState","pending","Not checked")}
 let authCheckRunning=false;
+let authBootstrapped=false;
 async function enterUniversalAdmin(){if(!adminShell.hidden||authCheckRunning)return;authCheckRunning=true;try{const result=await window.CrowRulesAdminAuth.authorize();if(!result.ok){showLogin(result.message);return} $("accountIdentity").textContent=(result.user.email||"Administrator")+" · "+result.role;await refreshHealth(result);authGate.hidden=true;adminShell.hidden=false;frame.dataset.current="";await restoreWorkspace()}catch(error){setHealth("supabaseState","error","Connection error");showLogin(error.message||"Could not verify administrator access.")}finally{authCheckRunning=false}}
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=$("universalSignIn");b.disabled=true;b.textContent="VERIFYING ACCESS…";authError.textContent="";try{const {error}=await window.CrowRulesAdminAuth.signIn($("universalEmail").value,$("universalPassword").value);if(error)throw error;await enterUniversalAdmin()}catch(error){authError.textContent=error.message||"Sign-in failed. Please try again."}finally{b.disabled=false;b.textContent="ENTER COMMAND HEADQUARTERS ↗"}});
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=$("universalSignIn");if(!authBootstrapped){authError.textContent="Please wait while the secure sign-in session initializes.";return}b.disabled=true;b.textContent="VERIFYING ACCESS…";authError.textContent="";try{const {error}=await window.CrowRulesAdminAuth.signIn($("universalEmail").value,$("universalPassword").value);if(error)throw error;await enterUniversalAdmin()}catch(error){authError.textContent=error.message||"Sign-in failed. Please try again."}finally{b.disabled=false;b.textContent="ENTER COMMAND HEADQUARTERS ↗"}});
 $("universalSignOut").addEventListener("click",async()=>{await window.CrowRulesAdminAuth.signOut();showLogin("You have signed out of CrowRules Universal Admin.")});
-window.CrowRulesAdminAuth.client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")showLogin("Your shared session has ended. Sign in to continue.");else if(event==="SIGNED_IN"&&session)setTimeout(enterUniversalAdmin,0)});
-// Restore an existing session only when one is actually present. Do not run an
-// unauthenticated admin check during page startup: that can race a fast login
-// and suppress the post-login authorization check.
+window.CrowRulesAdminAuth.client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")showLogin("Your shared session has ended. Sign in to continue.")});
+// Finish session restoration before enabling the login form. This prevents a
+// delayed initial getSession() result from hiding the shell immediately after
+// a successful password sign-in.
+const signInButton=$("universalSignIn");
+signInButton.disabled=true;
 window.CrowRulesAdminAuth.client.auth.getSession()
-  .then(({ data, error }) => {
+  .then(async ({ data, error }) => {
     if (error) {
       showLogin(error.message || "Your saved session could not be restored. Please sign in.");
       return;
     }
-    if (data?.session) enterUniversalAdmin();
+    if (data?.session) await enterUniversalAdmin();
     else showLogin("");
   })
-  .catch(error => showLogin(error?.message || "Please sign in to continue."));
+  .catch(error => showLogin(error?.message || "Please sign in to continue."))
+  .finally(() => {
+    authBootstrapped=true;
+    signInButton.disabled=false;
+  });
 </script>
 </body></html>
