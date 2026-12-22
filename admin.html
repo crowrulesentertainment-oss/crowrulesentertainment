@@ -142,6 +142,18 @@ async function enterUniversalAdmin(){if(!adminShell.hidden||authCheckRunning)ret
 loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=$("universalSignIn");b.disabled=true;b.textContent="VERIFYING ACCESS…";authError.textContent="";try{const {error}=await window.CrowRulesAdminAuth.signIn($("universalEmail").value,$("universalPassword").value);if(error)throw error;await enterUniversalAdmin()}catch(error){authError.textContent=error.message||"Sign-in failed. Please try again."}finally{b.disabled=false;b.textContent="ENTER COMMAND HEADQUARTERS ↗"}});
 $("universalSignOut").addEventListener("click",async()=>{await window.CrowRulesAdminAuth.signOut();showLogin("You have signed out of CrowRules Universal Admin.")});
 window.CrowRulesAdminAuth.client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")showLogin("Your shared session has ended. Sign in to continue.");else if(event==="SIGNED_IN"&&session)setTimeout(enterUniversalAdmin,0)});
-enterUniversalAdmin();
+// Restore an existing session only when one is actually present. Do not run an
+// unauthenticated admin check during page startup: that can race a fast login
+// and suppress the post-login authorization check.
+window.CrowRulesAdminAuth.client.auth.getSession()
+  .then(({ data, error }) => {
+    if (error) {
+      showLogin(error.message || "Your saved session could not be restored. Please sign in.");
+      return;
+    }
+    if (data?.session) enterUniversalAdmin();
+    else showLogin("");
+  })
+  .catch(error => showLogin(error?.message || "Please sign in to continue."));
 </script>
 </body></html>
