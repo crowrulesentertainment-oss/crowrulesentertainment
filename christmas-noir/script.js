@@ -1,16 +1,30 @@
 (() => {
-const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[],w=0,h=0;
+const canvas=document.getElementById('snow'),ctx=canvas?.getContext?.('2d');let flakes=[],w=0,h=0,raf=0;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function resize(){const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);flakes=Array.from({length:Math.min(145,Math.floor(w/8))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.2+.35,s:Math.random()*1.1+.35,drift:Math.random()*.7-.35,a:Math.random()*.6+.18}));}
-function draw(){ctx.clearRect(0,0,w,h);for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fillStyle='rgba(255,250,241,'+f.a+')';ctx.fill();f.y+=f.s;f.x+=f.drift+Math.sin(f.y/65)*.18;if(f.y>h+5){f.y=-5;f.x=Math.random()*w;}if(f.x>w+5)f.x=-5;if(f.x< -5)f.x=w;}requestAnimationFrame(draw);}
-resize();if(!reduced)draw();addEventListener('resize',resize,{passive:true});
+function resize(){if(!canvas||!ctx)return;const d=Math.min(window.devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);flakes=Array.from({length:Math.min(120,Math.floor(w/10))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.1+.35,s:Math.random()*.9+.3,drift:Math.random()*.6-.3,a:Math.random()*.55+.15}));}
+function draw(){if(!ctx||document.hidden||reduced)return;ctx.clearRect(0,0,w,h);for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fillStyle='rgba(255,250,241,'+f.a+')';ctx.fill();f.y+=f.s;f.x+=f.drift+Math.sin(f.y/65)*.18;if(f.y>h+5){f.y=-5;f.x=Math.random()*w;}if(f.x>w+5)f.x=-5;if(f.x< -5)f.x=w;}raf=requestAnimationFrame(draw);}
+function startSnow(){if(!reduced&&!document.hidden&&!raf)raf=requestAnimationFrame(draw);}
+function stopSnow(){if(raf){cancelAnimationFrame(raf);raf=0;}}
+resize();startSnow();addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSnow();else startSnow();});
 const els=document.querySelectorAll('.reveal');
 if('IntersectionObserver'in window&&!reduced){const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}}),{threshold:.14});els.forEach(el=>io.observe(el));}else els.forEach(el=>el.classList.add('visible'));
 document.querySelectorAll('.hero .reveal').forEach((el,i)=>{el.style.transitionDelay=Math.min(i*180,900)+'ms';requestAnimationFrame(()=>el.classList.add('visible'));});
+/* Keep the local section links in sync with the section currently being read. */
+const sectionLinks=[...document.querySelectorAll('.section-nav a')];
+const navTargets=sectionLinks.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+if('IntersectionObserver'in window&&navTargets.length){
+ const navObserver=new IntersectionObserver(entries=>{
+  const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+  if(!visible)return;
+  sectionLinks.forEach(link=>{if(link.getAttribute('href')==='#'+visible.target.id)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});
+ },{rootMargin:'-22% 0px -58% 0px',threshold:[0,.15,.35,.6]});
+ navTargets.forEach(section=>navObserver.observe(section));
+}
+
 const progressFill=document.getElementById('readingProgressFill');
-function updateProgress(){const max=document.documentElement.scrollHeight-innerHeight;const pct=max>0?Math.min(100,Math.max(0,scrollY/max*100)):0;progressFill.style.width=pct+'%';}
+function updateProgress(){if(!progressFill)return;const max=document.documentElement.scrollHeight-innerHeight;const pct=max>0?Math.min(100,Math.max(0,scrollY/max*100)):0;progressFill.style.width=pct+'%';}
 addEventListener('scroll',updateProgress,{passive:true});addEventListener('resize',updateProgress,{passive:true});updateProgress();
-document.getElementById('printGreeting').addEventListener('click',()=>window.print());
+document.getElementById('printGreeting')?.addEventListener('click',()=>window.print());
 const shareBtn=document.getElementById('shareToggle');
 shareBtn.addEventListener('click',async()=>{const data={title:document.title,text:'A Christmas greeting from CrowRules Entertainment.',url:location.href};try{if(navigator.share){await navigator.share(data);}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(location.href);shareBtn.querySelector('span').textContent='Link copied';setTimeout(()=>shareBtn.querySelector('span').textContent='Share',2200);}else{shareBtn.querySelector('span').textContent='Copy unavailable';}}catch(e){if(e.name!=='AbortError')shareBtn.querySelector('span').textContent='Share unavailable';}});
 const backTop=document.getElementById('backTop');
