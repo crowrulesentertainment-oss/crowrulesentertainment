@@ -7,16 +7,10 @@ resize();if(!reduced)draw();addEventListener('resize',resize,{passive:true});
 const els=document.querySelectorAll('.reveal');
 if('IntersectionObserver'in window&&!reduced){const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}}),{threshold:.14});els.forEach(el=>io.observe(el));}else els.forEach(el=>el.classList.add('visible'));
 document.querySelectorAll('.hero .reveal').forEach((el,i)=>{el.style.transitionDelay=Math.min(i*180,900)+'ms';requestAnimationFrame(()=>el.classList.add('visible'));});
-const menu=document.getElementById('primaryNav'),menuBtn=document.getElementById('menuToggle');
 const progressFill=document.getElementById('readingProgressFill');
 function updateProgress(){const max=document.documentElement.scrollHeight-innerHeight;const pct=max>0?Math.min(100,Math.max(0,scrollY/max*100)):0;progressFill.style.width=pct+'%';}
 addEventListener('scroll',updateProgress,{passive:true});addEventListener('resize',updateProgress,{passive:true});updateProgress();
-const navLinks=[...menu.querySelectorAll('a[href^="#"]')];
-if('IntersectionObserver'in window){const sectionObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){navLinks.forEach(link=>{if(link.getAttribute('href')==='#'+entry.target.id)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});}});},{rootMargin:'-30% 0px -60% 0px'});navLinks.forEach(link=>{const section=document.querySelector(link.getAttribute('href'));if(section)sectionObserver.observe(section);});}
 document.getElementById('printGreeting').addEventListener('click',()=>window.print());
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.querySelector('span').textContent='☰';menuBtn.focus();}});
-menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.querySelector('span').textContent=open?'×':'☰';});
-menu.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{menu.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.querySelector('span').textContent='☰';}));
 const shareBtn=document.getElementById('shareToggle');
 shareBtn.addEventListener('click',async()=>{const data={title:document.title,text:'A Christmas greeting from CrowRules Entertainment.',url:location.href};try{if(navigator.share){await navigator.share(data);}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(location.href);shareBtn.querySelector('span').textContent='Link copied';setTimeout(()=>shareBtn.querySelector('span').textContent='Share',2200);}else{shareBtn.querySelector('span').textContent='Copy unavailable';}}catch(e){if(e.name!=='AbortError')shareBtn.querySelector('span').textContent='Share unavailable';}});
 const backTop=document.getElementById('backTop');
