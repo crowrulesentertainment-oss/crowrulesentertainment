@@ -31,7 +31,7 @@ const backTop=document.getElementById('backTop');
 addEventListener('scroll',()=>backTop.classList.toggle('visible',scrollY>500),{passive:true});backTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:reduced?'auto':'smooth'}));
 const audio=document.getElementById('holidayAudio'),btn=document.getElementById('soundToggle'),label=document.getElementById('soundLabel');let unavailable=false;
 audio.addEventListener('error',()=>{unavailable=true;});
-btn.addEventListener('click',async()=>{if(unavailable){label.textContent='Add music file';return;}if(audio.paused){try{await audio.play();label.textContent='Sound on';btn.setAttribute('aria-pressed','true');}catch(e){label.textContent='Music unavailable';}}else{audio.pause();label.textContent='Sound off';btn.setAttribute('aria-pressed','false');}});
+btn.addEventListener('click',async()=>{if(unavailable){label.textContent='Add music file';return;}if(audio.paused){try{await audio.play();label.textContent='Pause Silent Night';btn.setAttribute('aria-pressed','true');}catch(e){label.textContent='Music unavailable';}}else{audio.pause();label.textContent='Play Silent Night';btn.setAttribute('aria-pressed','false');}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audio.paused){audio.pause();label.textContent='Sound off';btn.setAttribute('aria-pressed','false');}});
 
 const wishForm=document.getElementById('wishForm'),wishResult=document.getElementById('wishResult'),wishOutput=document.getElementById('wishOutput'),wishStatus=document.getElementById('wishStatus');
