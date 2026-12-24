@@ -25,4 +25,10 @@ const audio=document.getElementById('holidayAudio'),btn=document.getElementById(
 audio.addEventListener('error',()=>{unavailable=true;});
 btn.addEventListener('click',async()=>{if(unavailable){label.textContent='Add music file';return;}if(audio.paused){try{await audio.play();label.textContent='Sound on';btn.setAttribute('aria-pressed','true');}catch(e){label.textContent='Music unavailable';}}else{audio.pause();label.textContent='Sound off';btn.setAttribute('aria-pressed','false');}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audio.paused){audio.pause();label.textContent='Sound off';btn.setAttribute('aria-pressed','false');}});
+
+const wishForm=document.getElementById('wishForm'),wishResult=document.getElementById('wishResult'),wishOutput=document.getElementById('wishOutput'),wishStatus=document.getElementById('wishStatus');
+let generatedWish='';
+wishForm.addEventListener('submit',event=>{event.preventDefault();const name=document.getElementById('wishName').value.trim();const wish=document.getElementById('wishType').value;generatedWish=(name?'Dear '+name+',\\n\\n':'')+wish+'\\n\\nMerry Christmas and warm wishes from CrowRules Entertainment.';wishOutput.textContent=generatedWish;wishResult.hidden=false;wishStatus.textContent='Your holiday wish is ready to share.';});
+document.getElementById('copyWish').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(generatedWish);wishStatus.textContent='Copied — ready to paste into a message.';}catch(error){wishStatus.textContent='Copy is unavailable in this browser. Select the wish text to copy it.';}});
+document.getElementById('shareWish').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'A Christmas wish from CrowRules',text:generatedWish});wishStatus.textContent='Thanks for passing the warmth along.';}else{await navigator.clipboard.writeText(generatedWish);wishStatus.textContent='Your wish was copied — paste it into a message to share.';}}catch(error){if(error.name!=='AbortError')wishStatus.textContent='Sharing is unavailable right now.';}});
 })();
