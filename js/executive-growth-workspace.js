@@ -40,7 +40,7 @@ function renderIdeas(){
  host.innerHTML=rows.map(i=>'<article class="growth-record"><div class="growth-record-top"><div><div class="growth-record-meta"><span class="growth-chip">'+esc(divName(i.division))+'</span><span class="growth-chip">'+esc(label(i.category))+'</span><span class="growth-chip '+(i.priority==="high"?"high":"")+'">'+esc(label(i.priority))+' priority</span></div><h3>'+esc(i.title)+'</h3></div></div>'+(i.details?'<p>'+esc(i.details)+'</p>':'')+(i.rationale?'<p><b>Why it matters:</b> '+esc(i.rationale)+'</p>':'')+'<div class="growth-record-actions"><label class="visually-hidden" for="growth-idea-status-'+i.id+'">Idea status</label><select id="growth-idea-status-'+i.id+'" data-idea-status="'+i.id+'">'+["backlog","exploring","ready_to_test","in_progress","completed","on_hold","rejected"].map(s=>'<option value="'+s+'" '+(i.status===s?"selected":"")+'>'+esc(label(s))+'</option>').join("")+'</select><button class="button quiet" data-idea-edit="'+i.id+'">Edit</button><button class="button danger" data-idea-delete="'+i.id+'">Delete</button></div></article>').join("");
 }
 function reportText(r){return [
- "CROWRULES ENTERTAINMENT · "+r.year+" Q"+r.quarter+" GROWTH REVIEW,
+ "CROWRULES ENTERTAINMENT · "+r.year+" Q"+r.quarter+" GROWTH REVIEW",
  "Status: "+label(r.status),
  "",
  "EXECUTIVE SUMMARY",
@@ -119,7 +119,7 @@ async function saveReport(e){
 }
 function metricSnapshotRows(){
  const rows=[];
- metrics().forEach(m=>m.items.forEach(([key])=>rows.push({period_start:isoDay(sinceValue()||"2027-01-01T00:00:00Z"),period_end:isoDay(new Date()),division:m.division,metric_key:key,metric_value:Number(m.data[key]||0),unit:key.includes("views")?"views":key==="sessions"?"sessions":"count",source:"cr_growth_performance_summary",metadata:{range:$("#growthRange").value,as_of:summary?.as_of||null}})));
+ metrics().forEach(m=>m.items.forEach(([key])=>rows.push({period_start:isoDay(sinceValue()||"2026-01-01T00:00:00Z"),period_end:isoDay(new Date()),division:m.division,metric_key:key,metric_value:Number(m.data[key]||0),unit:key.includes("views")?"views":key==="sessions"?"sessions":"count",source:"cr_growth_performance_summary",metadata:{range:$("#growthRange").value,as_of:summary?.as_of||null}})));
  return rows;
 }
 async function captureSnapshot(){
