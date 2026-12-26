@@ -25,6 +25,15 @@ const sites = [
   ["Student Podcast","https://crowrulesentertainment-oss.github.io/studentpodcast/"]
 ];
 
+const criticalPages = {
+  "CrowRules Entertainment": ["admin.html","admin/","corporate-admin.html","executive-mission-control.html","membership.html","podcasting/admin.html","podcasting/account.html","podcasting/login.html","podcasting/profile.html"],
+  "Tacoma Nights": ["membership.html","member.html","fan-pass/","production/mission-control/","production/studio/","production/remote-host/","remote-hosts/index.html"],
+  "CrowRules TV": ["membership.html","admin/","studio/"],
+  "CrowRules Podcasting": ["account/","admin/","admin/legal/","admin/reviews/","studio/","studio/analytics/","live/studio/"],
+  "CrowRules Members": ["join.html","membership.html","pages/member-dashboard.html","pages/member-profile.html","pages/member-settings.html"],
+  "Tacoma Community Hub": ["member.html","admin.html","memorial-day/admin.html","new-years-eve-2027/admin.html","new-years-eve-2027/broadcast-studio.html"]
+};
+
 const concurrency = 14;
 const maxPagesPerSite = 1800;
 const timeoutMs = 16000;
@@ -96,7 +105,7 @@ async function pool(items, worker) {
 }
 async function auditSite([name, root]) {
   const base = new URL(root);
-  const queuedPages = [normalize(root)];
+  const queuedPages = [normalize(root), ...(criticalPages[name] || []).map(path => normalize(new URL(path, root).href))];
   const seenPages = new Set();
   const seenAssets = new Set();
   const issues = [];
