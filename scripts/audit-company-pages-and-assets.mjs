@@ -148,7 +148,7 @@ async function auditSite([name, root]) {
           return;
         }
         const type = response.headers.get("content-type") || "";
-        if (/text\\/css/i.test(type) || /\\.css(?:$|\\?)/i.test(new URL(url).pathname)) {
+        if (type.includes("text/css") || new URL(url).pathname.toLowerCase().endsWith(".css")) {
           const cssUrl = response.url || url;
           const refs = [];
           for (const match of body.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) refs.push(match[2]);
