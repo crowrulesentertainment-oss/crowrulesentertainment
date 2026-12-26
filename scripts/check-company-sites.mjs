@@ -27,8 +27,8 @@ async function check([name, url]) {
       signal: AbortSignal.timeout(20000)
     });
     const body = await response.text();
-    const title = body.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/\\s+/g, " ").trim() || "(no page title)";
-    const html = /text\\/html/i.test(response.headers.get("content-type") || "");
+    const title = body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() || "(no page title)";
+    const html = /text\/html/i.test(response.headers.get("content-type") || "");
     const passed = response.ok && html && !/^(page not found|404[: -])/i.test(title);
     return { name, url, status: response.status, title, passed, finalUrl: response.url };
   } catch (error) {
@@ -41,5 +41,5 @@ for (const result of results) {
   console.log((result.passed ? "PASS" : "FAIL") + " | " + result.status + " | " + result.name + " | " + result.title + " | " + result.finalUrl);
 }
 const failed = results.filter(result => !result.passed);
-console.log("\\nCompany live-site check: " + (results.length - failed.length) + "/" + results.length + " passed.");
+console.log("\nCompany live-site check: " + (results.length - failed.length) + "/" + results.length + " passed.");
 if (failed.length) process.exitCode = 1;
