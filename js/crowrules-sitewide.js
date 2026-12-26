@@ -60,7 +60,7 @@ const withTimeout=(promise,ms,label)=>{
 };
 
 function ensureFavicon(){
- const href='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/favicon.svg?v=1';
+ const href='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/favicon.svg?v=2';
  let icon=document.querySelector('link[rel="icon"]');
  if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon);}
  icon.type='image/svg+xml';
