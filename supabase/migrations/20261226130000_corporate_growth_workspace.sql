@@ -131,7 +131,7 @@ begin
       'page_views', (select count(*) from public.analytics_events e where e.property = 'tacoma-nights' and e.event_name = 'page_view' and (p_since is null or e.created_at >= p_since)),
       'sessions', (select count(distinct e.session_id) from public.analytics_events e where e.property = 'tacoma-nights' and e.event_name = 'page_view' and (p_since is null or e.created_at >= p_since)),
       'active_members', (select count(*) from public.tn_memberships m where lower(coalesce(m.status,'')) = 'active'),
-      'new_members', (select count(*) from public.tn_memberships m where p_since is null or m.created_at >= p_since),
+      'new_members', (select count(*) from public.tn_memberships m where lower(coalesce(m.status,'')) = 'active' and (p_since is null or m.created_at >= p_since)),
       'production_episodes', (select count(*) from public.tn_production_episodes p),
       'published_episodes', (select count(*) from public.tn_production_episodes p where lower(coalesce(p.status,'')) = 'published')
     ),
