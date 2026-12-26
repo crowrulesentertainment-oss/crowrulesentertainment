@@ -24,6 +24,17 @@ function renderMetrics(){
  const host=$("#growthMetrics");if(!host)return;
  host.innerHTML=metrics().map(m=>'<article class="growth-metric"><small>'+m.name+'</small><strong>'+num(m.data.page_views)+'</strong><span>Recorded page views in selected window</span><div class="growth-submetrics">'+m.items.slice(1).map(([key,title])=>'<span><b>'+num(m.data[key])+'</b><small>'+esc(title)+'</small></span>').join("")+'</div></article>').join("");
 }
+function renderMissionPulse(){
+ const host=$("#missionPulse");if(!host)return;
+ const total=goals.length,done=goals.filter(g=>g.status==="completed").length,attention=goals.filter(g=>["off_track","needs_attention"].includes(g.status)).length,onTrack=goals.filter(g=>g.status==="on_track").length;
+ const divisions=[
+  {key:"company",name:"CROWRULES ENTERTAINMENT",data:summary?.company||{},primary:"active_projects",label:"Active projects",secondary:"open_tasks",secondaryLabel:"Open tasks"},
+  {key:"tacoma_nights",name:"TACOMA NIGHTS",data:summary?.tacoma_nights||{},primary:"active_members",label:"Active memberships",secondary:"page_views",secondaryLabel:"Page views"},
+  {key:"back_deck_live",name:"BACK DECK LIVE",data:summary?.back_deck_live||{},primary:"published_episodes",label:"Published episodes",secondary:"sessions",secondaryLabel:"Sessions"},
+  {key:"podcasting",name:"CROWRULES PODCASTING",data:summary?.podcasting||{},primary:"active_creators",label:"Active creators",secondary:"plays",secondaryLabel:"Episode plays"}
+ ];
+ host.innerHTML='<div class="mission-pulse-intro"><span>2027 MISSION</span><strong>Build first. Connect second. Promote third.</strong><small>'+total+' tracked objectives · '+done+' completed · '+onTrack+' on track · '+attention+' needing attention</small></div><div class="mission-pulse-divisions">'+divisions.map(d=>'<article><span>'+d.name+'</span><strong>'+num(d.data[d.primary])+'</strong><small>'+d.label+'</small><div><b>'+num(d.data.page_views)+'</b> page views <i>·</i> <b>'+num(d.data.sessions)+'</b> sessions</div><em>'+num(d.data[d.secondary])+' '+d.secondaryLabel+'</em></article>').join("")+'</div>';
+}
 function renderGoals(){
  const host=$("#growthGoalsList");if(!host)return;
  if(!goals.length){host.innerHTML='<p class="empty">No growth goals yet. Add a goal or load the suggested 2027 starter targets.</p>';return;}
@@ -79,7 +90,7 @@ async function loadAll(){
  ]);
  const failed=results.find(x=>x.error);if(failed)throw failed.error;
  summary=results[0].data||{};goals=results[1].data||[];ideas=results[2].data||[];reports=results[3].data||[];snapshots=results[4].data||[];
- renderMetrics();renderGoals();renderIdeas();renderReports();renderSnapshots();
+ renderMetrics();renderMissionPulse();renderGoals();renderIdeas();renderReports();renderSnapshots();
  status("Live metrics refreshed · "+new Date(summary.as_of||Date.now()).toLocaleString());
 }
 async function gate(session){
