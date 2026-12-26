@@ -133,19 +133,44 @@ async function auditSite([name, root]) {
   }
   if (queuedPages.length || seenPages.size >= maxPagesPerSite) pageLimitHit = true;
 
-  const assetResults = await pool([...seenAssets], async url => {
-    try {
-      const {response} = await request(url);
-      assetCount++;
-      if (!response.ok) issues.push({type:"asset", status:response.status, url});
-      return response.ok;
-    } catch (error) {
-      assetCount++;
-      issues.push({type:"asset-fetch", status:"ERROR", url, detail:error.message});
-      return false;
-    }
-  });
-  const failedAssets = assetResults.filter(x => !x).length;
+  const checkedAssets = new Set();
+  const pendingAssets = [...seenAssets];
+  while (pendingAssets.length) {
+    const batch = unique(pendingAssets.splice(0, concurrency)).filter(url => !checkedAssets.has(url));
+    if (!batch.length) continue;
+    for (const url of batch) checkedAssets.add(url);
+    await pool(batch, async url => {
+      try {
+        const {response, body} = await request(url);
+        assetCount++;
+        if (!response.ok) {
+          issues.push({type:"asset", status:response.status, url});
+          return;
+        }
+        const type = response.headers.get("content-type") || "";
+        if (/text\\/css/i.test(type) || /\\.css(?:$|\\?)/i.test(new URL(url).pathname)) {
+          const cssUrl = response.url || url;
+          const refs = [];
+          for (const match of body.matchAll(/url\\(\\s*(['"]?)([^)'"]+)\\1\\s*\\)/gi)) refs.push(match[2]);
+          for (const match of body.matchAll(/@import\\s+(?:url\\()?\\s*(['"])([^'"]+)\\1/gi)) refs.push(match[2]);
+          for (const ref of refs) {
+            if (!ref || ignoredSchemes.test(ref.trim())) continue;
+            try {
+              const resolved = new URL(decodeEntities(ref.trim()), cssUrl).href;
+              if (underProject(resolved, root) && !checkedAssets.has(resolved)) {
+                seenAssets.add(resolved);
+                pendingAssets.push(resolved);
+              }
+            } catch {}
+          }
+        }
+      } catch (error) {
+        assetCount++;
+        issues.push({type:"asset-fetch", status:"ERROR", url, detail:error.message});
+      }
+    });
+  }
+  const failedAssets = issues.filter(issue => issue.type.startsWith("asset")).length;
   return {name, root, pages:seenPages.size, html:htmlCount, assets:assetCount, failedAssets, issues, pageLimitHit};
 }
 
