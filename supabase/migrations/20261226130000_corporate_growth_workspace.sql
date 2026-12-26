@@ -144,7 +144,6 @@ begin
       'page_views', (select count(*) from public.analytics_events e where e.property = 'podcasting' and e.event_name = 'page_view' and (p_since is null or e.created_at >= p_since)),
       'sessions', (select count(distinct e.session_id) from public.analytics_events e where e.property = 'podcasting' and e.event_name = 'page_view' and (p_since is null or e.created_at >= p_since)),
       'active_creators', (select count(*) from public.podcasting_creator_directory c where c.is_active = true),
-      'new_creators', (select count(*) from public.podcasting_creator_directory c where c.is_active = true and (p_since is null or c.created_at >= p_since)),
       'published_shows', (select count(*) from public.podcasts p where p.status = 'published'),
       'published_episodes', (select count(*) from public.podcast_public_episodes e where e.status = 'published'),
       'plays', (select coalesce(sum(e.play_count),0) from public.podcast_public_episodes e where e.status = 'published')
