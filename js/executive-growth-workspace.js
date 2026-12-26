@@ -37,7 +37,7 @@ function renderIdeas(){
  const filter=$("#growthIdeaFilter")?.value||"",q=($("#growthIdeaSearch")?.value||"").trim().toLowerCase();
  const rows=ideas.filter(i=>(!filter||i.division===filter)&&(!q||[i.title,i.details,i.rationale,i.category].join(" ").toLowerCase().includes(q)));
  if(!rows.length){host.innerHTML='<p class="empty">'+(ideas.length?"No ideas match the selected filter.":"No shared ideas yet. Add the first idea to start the board.")+'</p>';return;}
- host.innerHTML=rows.map(i=>'<article class="growth-record"><div class="growth-record-top"><div><div class="growth-record-meta"><span class="growth-chip">'+esc(divName(i.division))+'</span><span class="growth-chip">'+esc(label(i.category))+'</span><span class="growth-chip '+(i.priority==="high"?"high":"")+'">'+esc(label(i.priority))+' priority</span></div><h3>'+esc(i.title)+'</h3></div></div>'+(i.details?'<p>'+esc(i.details)+'</p>':'')+(i.rationale?'<p><b>Why it matters:</b> '+esc(i.rationale)+'</p>':'')+'<div class="growth-record-actions"><label class="visually-hidden" for="growth-idea-status-'+i.id+'">Idea status</label><select id="growth-idea-status-'+i.id+'" data-idea-status="'+i.id+'">'+["backlog","exploring","ready_to_test","in_progress","completed","on_hold","rejected"].map(s=>'<option value="'+s+'" '+(i.status===s?"selected":"")+'>'+esc(label(s))+'</option>').join("")+'</select><button class="button quiet" data-idea-edit="'+i.id+'">Edit</button><button class="button danger" data-idea-delete="'+i.id+'">Delete</button></div></article>').join("");
+ host.innerHTML=rows.map(i=>'<article class="growth-record"><div class="growth-record-top"><div><div class="growth-record-meta"><span class="growth-chip">'+esc(divName(i.division))+'</span><span class="growth-chip">'+esc(label(i.category))+'</span><span class="growth-chip '+(i.priority==="high"?"high":"")+'">'+esc(label(i.priority))+' priority</span><span class="growth-chip">'+esc(label(i.approval_status||"pending"))+' approval</span></div><h3>'+esc(i.title)+'</h3></div></div>'+(i.details?'<p>'+esc(i.details)+'</p>':'')+(i.rationale?'<p><b>Why it matters:</b> '+esc(i.rationale)+'</p>':'')+'<div class="growth-record-actions"><label class="visually-hidden" for="growth-idea-status-'+i.id+'">Idea status</label><select id="growth-idea-status-'+i.id+'" data-idea-status="'+i.id+'">'+["backlog","exploring","ready_to_test","in_progress","completed","on_hold","rejected"].map(s=>'<option value="'+s+'" '+(i.status===s?"selected":"")+'>'+esc(label(s))+'</option>').join("")+'</select><button class="button quiet" data-idea-edit="'+i.id+'">Edit</button><button class="button danger" data-idea-delete="'+i.id+'">Delete</button></div></article>').join("");
 }
 function reportText(r){return [
  "CROWRULES ENTERTAINMENT · "+r.year+" Q"+r.quarter+" GROWTH REVIEW",
@@ -168,9 +168,11 @@ function wire(){
   if(del&&confirm("Delete this shared idea?")){const {error}=await db.from("cr_growth_ideas").delete().eq("id",del.dataset.ideaDelete);if(error)status(error.message,true);else{await loadAll();status("Idea removed.");}}
  });
  $("#growthIdeasList")?.addEventListener("change",async e=>{
-  const id=e.target.dataset.ideaStatus;if(!id)return;
-  const {error}=await db.from("cr_growth_ideas").update({status:e.target.value,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error)status(error.message,true);else{await loadAll();status("Idea status updated.");}
+  const id=e.target.dataset.ideaStatus,approvalId=e.target.dataset.ideaApproval;
+  if(!id&&!approvalId)return;
+  const payload=id?{status:e.target.value}:{approval_status:e.target.value,reviewed_at:new Date().toISOString(),reviewed_by:user.id};
+  const {error}=await db.from("cr_growth_ideas").update({...payload,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",id||approvalId);
+  if(error)status(error.message,true);else{await loadAll();status(id?"Implementation stage updated.":"Executive approval decision saved.");}
  });
  $("#growthReportsList")?.addEventListener("click",e=>{
   const edit=e.target.closest("[data-report-edit]"),downloadBtn=e.target.closest("[data-report-download]");
