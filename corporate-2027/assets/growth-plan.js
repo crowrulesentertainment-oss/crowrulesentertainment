@@ -70,5 +70,29 @@
       try { localStorage.setItem(CHECK_KEY, JSON.stringify(checked)); } catch (_) {}
     });
   });
+
+  // First-90-days execution tracker (browser-local, separate from the idea board).
+  const EXEC_KEY = "crowrules-growth-execution-2027-v1";
+  const executionChecks = $("[data-execution-task]");
+  let executionState = {};
+  try { executionState = JSON.parse(localStorage.getItem(EXEC_KEY) || "{}"); if (!executionState || typeof executionState !== "object" || Array.isArray(executionState)) executionState = {}; } catch (_) { executionState = {}; }
+  const updateExecution = () => {
+    const complete = executionChecks.filter(input => input.checked).length;
+    const percent = executionChecks.length ? Math.round(complete / executionChecks.length * 100) : 0;
+    const value = $("#execution-progress-value"), fill = $("#execution-progress-fill"), bar = $("#execution-progress-bar");
+    if (value) value.textContent = percent + "%";
+    if (fill) fill.style.width = percent + "%";
+    if (bar) bar.setAttribute("aria-valuenow", String(percent));
+  };
+  executionChecks.forEach(input => {
+    input.checked = Boolean(executionState[input.dataset.executionTask]);
+    input.addEventListener("change", () => {
+      executionState[input.dataset.executionTask] = input.checked;
+      try { localStorage.setItem(EXEC_KEY, JSON.stringify(executionState)); } catch (_) {}
+      updateExecution();
+    });
+  });
+  updateExecution();
+
   render();
 })();
