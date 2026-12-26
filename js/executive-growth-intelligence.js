@@ -93,7 +93,7 @@ async function saveCampaign(e){
 async function generate2028(){
  const {data:summary,error}=await db.rpc("cr_growth_performance_summary",{p_since:"2027-01-01T00:00:00Z"});
  if(error){msg(error.message,true);return}
- const {data:goals,gerror}=await db.from("cr_growth_goals").select("*").eq("year",2027);
+ const {data:goals,error:gerror}=await db.from("cr_growth_goals").select("*").eq("year",2027);
  if(gerror){msg(gerror.message,true);return}
  const priorities=(goals||[]).map(g=>({division:g.division,goal:g.title,baseline:g.baseline,current:g.current_value,target:g.target_value,status:g.status,priority:g.status==="off_track"||g.status==="needs_attention"?"Investigate performance gap":"Validate and scale what works"}));
  const evidence={generated_at:new Date().toISOString(),source:"cr_growth_performance_summary",year_2027_summary:summary,goals_2027:goals||[],data_limitations:["Only available analytics events and existing records are included.","No social campaign attribution is assumed without UTM-tagged visits.","Retention snapshots begin when scheduled capture starts."]};
