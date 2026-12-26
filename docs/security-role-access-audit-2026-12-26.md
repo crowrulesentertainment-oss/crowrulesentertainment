@@ -33,7 +33,7 @@ The generic helper recognizes trusted JWT `app_metadata.role` values `admin`, `o
 - Role management: RLS on `tn_mc_roles`, `tn_mc_user_roles`, and `tn_mc_role_pages` restricts management to site administrators.
 - Current assignments: Executive Producer 1, Producer 2, Member 1; Community Moderator 0; Contributor 0; Editor 0; Host 0.
 - Current configured Community Moderator page scope: Community, Overview, Submissions.
-- `is_moderator()` does not read Mission Control role assignments; it reads `member_profiles.role`. This must be reconciled before assigning or relying on Mission Control moderators for community/event moderation policies.
+- `is_moderator()` does not read Mission Control role assignments; it reads `member_profiles.role`. It is also used by a broad set of policies beyond community moderation, including Academy courses, lessons, certificates, leadership applications/positions, mentor records, community posts/comments/events/polls/reports, awards/judging data, member badges/points, profile visibility, and event-import review. Simply changing this helper to recognize the Mission Control Community Moderator role would grant that role substantially more access than its three configured Mission Control pages imply. Treat this as a high-priority scope mismatch: split the broad helper into purpose-specific capabilities or create narrowly scoped moderation helpers before assigning moderators. Current moderator assignments remain zero.
 - Production profile roles are constrained to `pending`, `crew`, `producer`, `admin`, or `suspended`. The contributor-profile update policy permits users with the Mission Control Contributors update permission to update profiles but prevents non-site-admins from setting `role='admin'`. The Executive Producer role currently has Contributors update permission; Producer is view-only for that page. Preserve and explicitly test this delegated producer-management boundary.
 - A historical migration added a main-admin-only policy across RLS-enabled `tn_*` / `tacoma_nights_*` tables. The live helper currently points `tn_is_admin()` to the site-admin check. Do not broaden this to division roles.
 
@@ -87,9 +87,10 @@ The following is the recommended permission baseline for future testing and impl
 2. Inventory every legacy `tv_*` table and RPC still used by CrowRules TV. Decide whether it should use TV network roles or remain company-admin-only. Do not broaden the generic company helper.
 3. Decide whether CrowRules TV needs separate owner-only capabilities. If yes, add explicit owner-only checks to the relevant sensitive actions rather than assuming the current shared role policy distinguishes them.
 4. Decide whether Podcasting needs a true division-admin model. If yes, implement a Podcasting-specific RLS adapter that checks a scoped assignment; do not use the unused `crp_admins` table without first reviewing its schema, grants, and intended lifecycle.
-5. Review the existing Back Deck Live and Memorials registries against the central division-access architecture. Existing native access must remain intact.
-6. Verify every role's effective access across all permissive RLS policies. A second permissive policy can grant access even when one policy appears restrictive.
-7. Only after remediation is staged, create isolated non-production accounts and run positive and negative authenticated tests.
+5. Split Tacoma Nights' broad `is_moderator()` authorization into least-privilege helpers for community moderation, Academy administration, awards, and event review. Do not map one Mission Control Community Moderator role to the existing broad helper until the policy scope is narrowed.
+6. Review the existing Back Deck Live and Memorials registries against the central division-access architecture. Existing native access must remain intact.
+7. Verify every role's effective access across all permissive RLS policies. A second permissive policy can grant access even when one policy appears restrictive.
+8. Only after remediation is staged, create isolated non-production accounts and run positive and negative authenticated tests.
 
 ## Authenticated test matrix
 
