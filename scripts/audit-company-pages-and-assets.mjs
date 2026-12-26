@@ -84,12 +84,17 @@ function normalize(url) {
   return u.href;
 }
 async function request(url) {
-  const response = await fetch(url, {
-    redirect: "follow",
-    headers: { "user-agent": "CrowRules-Nested-Audit/1.0", accept: "text/html, text/css, */*" },
-    signal: AbortSignal.timeout(timeoutMs)
-  });
-  const body = await response.text();
+  let response, body;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await fetch(url, {
+      redirect: "follow",
+      headers: { "user-agent": "CrowRules-Nested-Audit/1.0", accept: "text/html, text/css, */*" },
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    body = await response.text();
+    if (![429, 500, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+  }
   return { response, body };
 }
 async function pool(items, worker) {
