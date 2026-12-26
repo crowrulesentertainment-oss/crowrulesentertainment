@@ -29,7 +29,7 @@ const concurrency = 14;
 const maxPagesPerSite = 1800;
 const timeoutMs = 16000;
 const ignoredSchemes = /^(?:mailto:|tel:|javascript:|data:|blob:|about:)/i;
-const assetExt = /\.(?:css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|pdf|json|xml|webmanifest)(?:$|\?)/i;
+const assetExt = /\\.(?:html?|xhtml|php|aspx?|css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|pdf|json|xml|webmanifest)(?:$|\\?)/i;
 
 function unique(values) { return [...new Set(values)]; }
 function decodeEntities(value) {
