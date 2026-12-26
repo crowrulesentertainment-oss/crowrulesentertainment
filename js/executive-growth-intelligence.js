@@ -32,6 +32,16 @@ function inject(){
  <div id="crTrendList" class="growth-record-list">Loading historical evidence…</div></article>
  <article class="panel growth-panel"><div class="panel-head"><div><p class="eyebrow">06 / AUTOMATED REVIEWS</p><h2>Monthly & quarterly reports</h2></div></div>
  <p class="muted">Monthly drafts are scheduled for the first day of each month at 03:15 UTC. Quarterly drafts are generated at quarter boundaries. Automated drafts do not overwrite reports already created by an administrator.</p>
+ <form id="crMonthlyReviewForm" class="editor growth-editor" hidden>
+ <h3 id="crMonthlyReviewHeading">Review monthly report</h3><input type="hidden" name="id">
+ <p id="crMonthlyReviewPeriod" class="muted"></p>
+ <label>Executive summary<textarea name="executive_summary" rows="3" maxlength="8000" required></textarea></label>
+ <label>Wins &amp; progress<textarea name="wins" rows="2" maxlength="6000"></textarea></label>
+ <label>Risks &amp; lessons<textarea name="risks" rows="2" maxlength="6000"></textarea></label>
+ <label>Next-month actions<textarea name="next_actions" rows="2" maxlength="6000"></textarea></label>
+ <label>Review status<select name="status"><option value="auto_draft">Draft — not reviewed</option><option value="reviewed">Reviewed</option><option value="approved">Approved</option></select></label>
+ <div class="form-actions"><button class="button primary" type="submit">Save monthly review</button><button class="button quiet" type="button" id="crCancelMonthlyReview">Cancel</button></div>
+ </form>
  <div id="crMonthlyList" class="growth-record-list">Loading reports…</div></article>
  <article class="panel growth-panel growth-plan-panel"><div class="panel-head"><div><p class="eyebrow">07 / NEXT HORIZON</p><h2>2028 planning workspace</h2></div><button class="button primary" id="crGenerate2028">Generate 2028 draft</button></div>
  <p class="muted">Creates an editable planning draft from saved 2027 goal progress and current division performance. It will label gaps and assumptions rather than invent missing results.</p>
@@ -55,8 +65,25 @@ function renderTrends(){
  host.innerHTML=entries.length?entries.map(([key,rows])=>{rows.sort((a,b)=>a.period_end.localeCompare(b.period_end));const vals=rows.slice(-8),max=Math.max(1,...vals.map(x=>Number(x.metric_value)));return '<div class="growth-trend"><strong>'+esc(key)+'</strong><div class="growth-trend-bars">'+vals.map(x=>'<span title="'+esc(x.period_end+': '+x.metric_value)+'" style="height:'+Math.max(4,Number(x.metric_value)/max*100)+'%"></span>').join("")+'</div><small>'+esc(vals[0].period_end)+' → '+esc(vals.at(-1).period_end)+' · '+vals.length+' observations</small></div>'}).join(""):'<p class="empty">Capture monthly snapshots to build historical comparisons. No trend is inferred from a single observation.</p>';
 }
 function renderMonthly(){
+
  const host=$("#crMonthlyList");if(!host)return;
- host.innerHTML=monthly.length?monthly.slice(0,12).map(r=>'<article class="growth-record"><div class="growth-record-top"><h3>'+esc(r.title)+'</h3><span class="growth-chip">'+esc(r.status)+'</span></div><p>'+esc(r.year+' · Month '+r.month+' · Generated '+new Date(r.generated_at).toLocaleDateString())+'</p><p>'+esc(r.executive_summary)+'</p></article>').join(""):'<p class="empty">No automated monthly reports have been generated yet. The first scheduled run is on the next month boundary.</p>';
+ host.innerHTML=monthly.length?monthly.slice(0,12).map(r=>'<article class="growth-record"><div class="growth-record-top"><h3>'+esc(r.title)+'</h3><span class="growth-chip '+(r.status==="approved"?"high":"")+'">'+esc(r.status.replaceAll("_"," "))+'</span></div><p>'+esc(r.year+' · Month '+r.month+' · Generated '+new Date(r.generated_at).toLocaleDateString())+'</p><p>'+esc(r.executive_summary||"Automated draft — executive interpretation still needed.")+'</p><p><b>Next actions:</b> '+esc(r.next_actions||"Not yet recorded.")+'</p><div class="growth-record-actions"><button class="button quiet" data-monthly-edit="'+esc(r.id)+'">Review / edit</button></div></article>').join(""):'<p class="empty">No automated monthly reports have been generated yet. The first scheduled run is on the next month boundary.</p>';
+}
+function openMonthlyReview(row){
+ const f=$("#crMonthlyReviewForm");if(!f||!row)return;
+ f.reset();f.hidden=false;
+ Object.entries(row).forEach(([k,v])=>{if(f.elements[k]&&v!==null)f.elements[k].value=v;});
+ f.elements.id.value=row.id;
+ $("#crMonthlyReviewHeading").textContent="Review "+row.year+" · "+new Date(row.year,row.month-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ $("#crMonthlyReviewPeriod").textContent="Review the automatically captured metrics, add executive context and record next-month priorities.";
+ f.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveMonthlyReview(e){
+ e.preventDefault();const raw=Object.fromEntries(new FormData(e.currentTarget).entries());
+ const payload={executive_summary:raw.executive_summary,wins:raw.wins,risks:raw.risks,next_actions:raw.next_actions,status:raw.status,updated_at:new Date().toISOString()};
+ const {error}=await db.from("cr_growth_monthly_reports").update(payload).eq("id",raw.id);
+ if(error){msg("Monthly review could not be saved: "+error.message,true);return;}
+ e.currentTarget.hidden=true;await load();msg("Monthly review saved. The original automated metrics snapshot was preserved.");
 }
 function renderPlans(){
  const host=$("#crPlanList");if(!host)return;
@@ -106,7 +133,7 @@ function wire(){
  $("#crNewCampaign")?.addEventListener("click",()=>{$("#crCampaignForm").hidden=false;$("#crCampaignForm").scrollIntoView({behavior:"smooth",block:"center"})});
  $("#crCancelCampaign")?.addEventListener("click",()=>$("#crCampaignForm").hidden=true);
  $("#crCampaignForm")?.addEventListener("submit",saveCampaign);
- $("#crGenerate2028")?.addEventListener("click",generate2028);
+ $("#crGenerate2028")?.addEventListener("click",generate2028);\n $("#crMonthlyReviewForm")?.addEventListener("submit",saveMonthlyReview);\n $("#crCancelMonthlyReview")?.addEventListener("click",()=>$("#crMonthlyReviewForm").hidden=true);\n $("#crMonthlyList")?.addEventListener("click",e=>{const b=e.target.closest("[data-monthly-edit]");if(b)openMonthlyReview(monthly.find(r=>r.id===b.dataset.monthlyEdit));});
  $("#crCampaignList")?.addEventListener("click",e=>{const b=e.target.closest("[data-cr-copy]");if(b){navigator.clipboard.writeText(b.dataset.crCopy).then(()=>msg("Tracking link copied."),()=>msg("Copy was blocked by the browser.",true))}});
 }
 document.addEventListener("DOMContentLoaded",()=>{
