@@ -151,8 +151,8 @@ async function auditSite([name, root]) {
         if (/text\\/css/i.test(type) || /\\.css(?:$|\\?)/i.test(new URL(url).pathname)) {
           const cssUrl = response.url || url;
           const refs = [];
-          for (const match of body.matchAll(/url\\(\\s*(['"]?)([^)'"]+)\\1\\s*\\)/gi)) refs.push(match[2]);
-          for (const match of body.matchAll(/@import\\s+(?:url\\()?\\s*(['"])([^'"]+)\\1/gi)) refs.push(match[2]);
+          for (const match of body.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) refs.push(match[2]);
+          for (const match of body.matchAll(/@import\s+(?:url\()?\s*(['"])([^'"]+)\1/gi)) refs.push(match[2]);
           for (const ref of refs) {
             if (!ref || ignoredSchemes.test(ref.trim())) continue;
             try {
