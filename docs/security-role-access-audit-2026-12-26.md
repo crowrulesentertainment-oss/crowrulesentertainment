@@ -83,7 +83,7 @@ The following is the recommended permission baseline for future testing and impl
 
 ## Required remediation before authenticated role testing
 
-1. Reconcile Tacoma Nights moderator authorization. Choose one authoritative moderator source and make the Mission Control role assignment and RLS helper agree. Preserve current member/profile data and test existing policies before changing anything.
+1. Tacoma Nights remediation is prepared as a separate additive migration at `tacomanights/supabase/migrations/20261226190000_tn_mission_control_community_moderator_scope.sql`. It grants only the existing Community and Submissions page permissions to matching RLS paths and the event-submission review RPC. It deliberately leaves the broad legacy `is_moderator()` helper unchanged. The migration is committed but NOT applied; isolated testing and review are required before deployment.
 2. Inventory every legacy `tv_*` table and RPC still used by CrowRules TV. Decide whether it should use TV network roles or remain company-admin-only. Do not broaden the generic company helper.
 3. Decide whether CrowRules TV needs separate owner-only capabilities. If yes, add explicit owner-only checks to the relevant sensitive actions rather than assuming the current shared role policy distinguishes them.
 4. Decide whether Podcasting needs a true division-admin model. If yes, implement a Podcasting-specific RLS adapter that checks a scoped assignment; do not use the unused `crp_admins` table without first reviewing its schema, grants, and intended lifecycle.
@@ -109,4 +109,4 @@ Use separate test identities only in a non-production environment. Never change 
 
 ## Completion boundary
 
-This audit documents observed production behavior and a recommended permission baseline. It does not certify authenticated sign-in behavior, browser UI gating, or cross-account privacy; those require isolated test identities and end-to-end tests. No production migration, policy change, role assignment, or test-account creation is included in this audit.
+A separate Tacoma Nights additive migration has been committed for review but has not been applied. This audit documents observed production behavior and a recommended permission baseline. It does not certify authenticated sign-in behavior, browser UI gating, or cross-account privacy; those require isolated test identities and end-to-end tests. No production migration, policy change, role assignment, or test-account creation is included in this audit.
