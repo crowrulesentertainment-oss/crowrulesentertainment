@@ -91,12 +91,13 @@ async function saveCampaign(e){
  e.currentTarget.reset();e.currentTarget.hidden=true;await load();msg("Campaign saved. Copy and use its tagged link; attributed traffic will appear when analytics records tagged visits.");
 }
 async function generate2028(){
+ if(new Date().getFullYear()<2027){msg("The 2028 strategy draft will unlock once 2027 begins and there is performance evidence to evaluate. No future-year results will be represented as zero.");return}
  const {data:summary,error}=await db.rpc("cr_growth_performance_summary",{p_since:"2027-01-01T00:00:00Z"});
  if(error){msg(error.message,true);return}
  const {data:goals,error:gerror}=await db.from("cr_growth_goals").select("*").eq("year",2027);
  if(gerror){msg(gerror.message,true);return}
  const priorities=(goals||[]).map(g=>({division:g.division,goal:g.title,baseline:g.baseline,current:g.current_value,target:g.target_value,status:g.status,priority:g.status==="off_track"||g.status==="needs_attention"?"Investigate performance gap":"Validate and scale what works"}));
- const evidence={generated_at:new Date().toISOString(),source:"cr_growth_performance_summary",year_2027_summary:summary,goals_2027:goals||[],data_limitations:["Only available analytics events and existing records are included.","No social campaign attribution is assumed without UTM-tagged visits.","Retention snapshots begin when scheduled capture starts."]};
+ const evidence={generated_at:new Date().toISOString(),source:"cr_growth_performance_summary",year_2027_coverage:new Date().getFullYear()>2027?"complete":"year_to_date",year_2027_summary:summary,goals_2027:goals||[],data_limitations:["Only available analytics events and existing records are included.","No social campaign attribution is assumed without UTM-tagged visits.","Retention snapshots begin when scheduled capture starts."]};
  const payload={year:2028,based_on_year:2027,title:"CrowRules Entertainment · 2028 Growth Strategy Draft",evidence,strategic_priorities:priorities,risks:"Review data coverage, retention history and campaign attribution before approving targets.",assumptions:"Targets must be set after reviewing complete 2027 performance; no missing baseline is treated as zero.",status:"draft",created_by:user.id,updated_at:new Date().toISOString()};
  const {error:saveError}=await db.from("cr_growth_strategy_plans").upsert(payload,{onConflict:"year"});if(saveError){msg(saveError.message,true);return}
  await load();msg("2028 planning draft generated from available 2027 performance and goal records. Review assumptions before approval.");
