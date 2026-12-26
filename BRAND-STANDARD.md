@@ -17,7 +17,7 @@ Keep each division's own wordmark, hero artwork, colors, app icons, and product 
 
 ## Rollout completed
 
-A recursive GitHub Actions brand-sync workflow was installed in 17 active repositories. Its first run audited 664 HTML files and committed favicon changes to 632 HTML files. The remaining 32 files did not produce changes in the sync commits; root pages and previously compliant pages may already have had the canonical link.
+A recursive GitHub Actions brand-sync workflow was installed in 17 active repositories. Its first run audited 664 HTML files and committed favicon changes to 632 HTML files. The remaining 32 files did not produce changes in the sync commits; these include pages that were already compliant and verification-only HTML files without a document head, which the workflow deliberately leaves untouched.
 
 Repositories included:
 
