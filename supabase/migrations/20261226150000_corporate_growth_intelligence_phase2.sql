@@ -89,7 +89,7 @@ begin
  insert into public.cr_growth_monthly_reports(year,month,title,metrics_snapshot,executive_summary,next_actions)
  values(v_year,v_month,'CrowRules Monthly Growth Review · '||v_year||'-'||lpad(v_month::text,2,'0'),v_month_metrics,'Automatically generated draft. Review trends, retention, campaign attribution and division outcomes before approval.','Review campaign attribution, validate cohort retention, update goal progress and record next-month priorities.')
  on conflict(year,month) do nothing;
- if v_month in (1,4,7,10) then
+ if v_month in (3,6,9,12) then
   v_quarter:=extract(quarter from v_start)::integer; v_qstart:=make_date(v_year,((v_quarter-1)*3)+1,1);
   select jsonb_build_object('period_start',v_qstart,'period_end',v_end,'monthly_rollup',jsonb_agg(jsonb_build_object('month',month,'metrics',metrics_snapshot) order by month)) into v_quarter_metrics
   from public.cr_growth_monthly_reports where year=v_year and month between ((v_quarter-1)*3)+1 and v_month;
