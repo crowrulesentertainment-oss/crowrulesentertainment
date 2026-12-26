@@ -29,13 +29,14 @@ const concurrency = 14;
 const maxPagesPerSite = 1800;
 const timeoutMs = 16000;
 const ignoredSchemes = /^(?:mailto:|tel:|javascript:|data:|blob:|about:)/i;
-const assetExt = /\.(?:html?|xhtml|php|aspx?|css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|pdf|json|xml|webmanifest)(?:$|\?)/i;
+const assetExt = /\.(?:html?|xhtml|php|aspx?|md|txt|css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|pdf|json|xml|webmanifest)(?:$|\?)/i;
 
 function unique(values) { return [...new Set(values)]; }
 function decodeEntities(value) {
   return value.replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
 }
 function extractRefs(html, pageUrl) {
+  const source = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
   const refs = [];
   const pages = [];
   const add = (raw, kind) => {
@@ -50,17 +51,17 @@ function extractRefs(html, pageUrl) {
       else refs.push(u.href);
     } catch {}
   };
-  for (const m of html.matchAll(/<(a|area)\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) add(m[2] ?? m[3] ?? m[4], "page");
-  for (const m of html.matchAll(/<(?:script|img|source|video|audio|iframe|embed|input)\b[^>]*?\b(?:src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) add(m[1] ?? m[2] ?? m[3], "asset");
-  for (const m of html.matchAll(/<link\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
+  for (const m of source.matchAll(/<(a|area)\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) add(m[2] ?? m[3] ?? m[4], "page");
+  for (const m of source.matchAll(/<(?:script|img|source|video|audio|iframe|embed|input)\b[^>]*?\b(?:src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) add(m[1] ?? m[2] ?? m[3], "asset");
+  for (const m of source.matchAll(/<link\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
     const tag = m[0];
     const rel = tag.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)?.[1] ?? "";
     if (/stylesheet|icon|manifest|preload|modulepreload|font/i.test(rel)) add(m[1] ?? m[2] ?? m[3], "asset");
   }
-  for (const m of html.matchAll(/\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+  for (const m of source.matchAll(/\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
     for (const candidate of (m[1] ?? m[2] ?? "").split(",")) add(candidate.trim().split(/\s+/)[0], "asset");
   }
-  for (const m of html.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) add(m[2], "asset");
+  for (const m of source.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) add(m[2], "asset");
   return { pages: unique(pages), assets: unique(refs) };
 }
 function underProject(url, base) {
@@ -154,7 +155,7 @@ async function auditSite([name, root]) {
           for (const match of body.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) refs.push(match[2]);
           for (const match of body.matchAll(/@import\s+(?:url\()?\s*(['"])([^'"]+)\1/gi)) refs.push(match[2]);
           for (const ref of refs) {
-            if (!ref || ignoredSchemes.test(ref.trim())) continue;
+            if (!ref || ignoredSchemes.test(ref.trim()) || ref.trim().startsWith("#")) continue;
             try {
               const resolved = new URL(decodeEntities(ref.trim()), cssUrl).href;
               if (underProject(resolved, root) && !checkedAssets.has(resolved)) {
