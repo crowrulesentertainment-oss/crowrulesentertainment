@@ -133,7 +133,10 @@ function wire(){
  $("#crNewCampaign")?.addEventListener("click",()=>{$("#crCampaignForm").hidden=false;$("#crCampaignForm").scrollIntoView({behavior:"smooth",block:"center"})});
  $("#crCancelCampaign")?.addEventListener("click",()=>$("#crCampaignForm").hidden=true);
  $("#crCampaignForm")?.addEventListener("submit",saveCampaign);
- $("#crGenerate2028")?.addEventListener("click",generate2028);\n $("#crMonthlyReviewForm")?.addEventListener("submit",saveMonthlyReview);\n $("#crCancelMonthlyReview")?.addEventListener("click",()=>$("#crMonthlyReviewForm").hidden=true);\n $("#crMonthlyList")?.addEventListener("click",e=>{const b=e.target.closest("[data-monthly-edit]");if(b)openMonthlyReview(monthly.find(r=>r.id===b.dataset.monthlyEdit));});
+ $("#crGenerate2028")?.addEventListener("click",generate2028);
+ $("#crMonthlyReviewForm")?.addEventListener("submit",saveMonthlyReview);
+ $("#crCancelMonthlyReview")?.addEventListener("click",()=>$("#crMonthlyReviewForm").hidden=true);
+ $("#crMonthlyList")?.addEventListener("click",e=>{const b=e.target.closest("[data-monthly-edit]");if(b)openMonthlyReview(monthly.find(r=>r.id===b.dataset.monthlyEdit));});
  $("#crCampaignList")?.addEventListener("click",e=>{const b=e.target.closest("[data-cr-copy]");if(b){navigator.clipboard.writeText(b.dataset.crCopy).then(()=>msg("Tracking link copied."),()=>msg("Copy was blocked by the browser.",true))}});
 }
 document.addEventListener("DOMContentLoaded",()=>{
