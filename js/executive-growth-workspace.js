@@ -16,7 +16,7 @@ function fmtDate(v){return v?new Date(v).toLocaleDateString():"—";}
 function divName(v){return ({company:"CrowRules Entertainment", "tacoma-nights":"Tacoma Nights","back-deck-live":"Back Deck Live",podcasting:"CrowRules Podcasting",all:"All divisions"})[v]||label(v);}
 function metrics(){return [
  {division:"company",name:"CROWRULES ENTERTAINMENT",data:summary?.company||{},items:[["page_views","Page views"],["sessions","Sessions"],["active_projects","Active projects"],["open_tasks","Open tasks"],["completed_tasks","Completed tasks"]]},
- {division:"tacoma-nights",name:"TACOMA NIGHTS",data:summary?.tacoma_nights||{},items:[["page_views","Page views"],["sessions","Sessions"],["active_members","Active fan memberships"],["new_members","New memberships in range"],["production_episodes","Production episodes"]]},
+ {division:"tacoma-nights",name:"TACOMA NIGHTS",data:summary?.tacoma_nights||{},items:[["page_views","Page views"],["sessions","Sessions"],["active_members","Active fan memberships"],["new_members","New memberships in range"],["episode_plans","Episode plans"]]},
  {division:"back-deck-live",name:"BACK DECK LIVE",data:summary?.back_deck_live||{},items:[["page_views","Page views"],["sessions","Sessions"],["published_episodes","Published episodes"]]},
  {division:"podcasting",name:"CROWRULES PODCASTING",data:summary?.podcasting||{},items:[["page_views","Page views"],["sessions","Sessions"],["active_creators","Active creators"],["published_shows","Published shows"],["published_episodes","Published episodes"],["plays","Episode plays"]]}
  ];}
