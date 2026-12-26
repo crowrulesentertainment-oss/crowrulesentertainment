@@ -116,7 +116,7 @@ async function auditSite([name, root]) {
           const refs = extractRefs(body, response.url || url);
           return {url, pages:refs.pages, assets:refs.assets};
         }
-        if (response.ok && !/text\/html/i.test(type)) issues.push({type:"page-content-type", status:response.status, url, detail:type});
+        // A successful linked document (SVG, PDF, Markdown, etc.) is valid even when it is not HTML.
         return {url, pages:[], assets:[]};
       } catch (error) {
         issues.push({type:"page-fetch", status:"ERROR", url, detail:error.message});
@@ -155,7 +155,7 @@ async function auditSite([name, root]) {
           for (const match of body.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) refs.push(match[2]);
           for (const match of body.matchAll(/@import\s+(?:url\()?\s*(['"])([^'"]+)\1/gi)) refs.push(match[2]);
           for (const ref of refs) {
-            if (!ref || ignoredSchemes.test(ref.trim()) || ref.trim().startsWith("#")) continue;
+            if (!ref || ignoredSchemes.test(ref.trim()) || ref.trim().startsWith("#") || ref.trim().startsWith("%23")) continue;
             try {
               const resolved = new URL(decodeEntities(ref.trim()), cssUrl).href;
               if (underProject(resolved, root) && !checkedAssets.has(resolved)) {
